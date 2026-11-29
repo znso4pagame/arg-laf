@@ -428,23 +428,50 @@
     }, remaining);
   }
 
-  function signalFlash() {
-    if (motion.reduced()) return;
+  let glitchTimer = 0;
+
+  function glitchNode() {
     if (!whisperFlash) {
       whisperFlash = document.createElement("div");
-      whisperFlash.className = "signal-flash";
+      whisperFlash.className = "signal-glitch";
       whisperFlash.setAttribute("aria-hidden", "true");
-      whisperFlash.addEventListener("animationend", () =>
-        whisperFlash.classList.remove("is-active"),
-      );
+      whisperFlash.innerHTML =
+        '<span class="glitch-flash"></span>' +
+        '<span class="glitch-rgb glitch-rgb-a"></span>' +
+        '<span class="glitch-rgb glitch-rgb-b"></span>' +
+        '<span class="glitch-noise"></span>' +
+        '<i class="glitch-tear tear-1"></i>' +
+        '<i class="glitch-tear tear-2"></i>' +
+        '<i class="glitch-tear tear-3"></i>' +
+        '<i class="glitch-tear tear-4"></i>' +
+        '<i class="glitch-tear tear-5"></i>';
     }
-    if (!whisperFlash.isConnected) document.body.append(whisperFlash);
-    whisperFlash.classList.remove("is-active");
-    void whisperFlash.offsetWidth;
-    whisperFlash.classList.add("is-active");
+    if (!whisperFlash.isConnected) document.documentElement.append(whisperFlash);
+    return whisperFlash;
   }
 
-  /* 本地合成的短电流声；不支持 Web Audio 或被浏览器拦截时静默跳过。 */
+  /* 一次性的 CRT 信号干扰：闪白、RGB 分离、横撕、雪花与整体抖动。 */
+  function signalFlash() {
+    const node = glitchNode();
+    const root = document.documentElement;
+    clearTimeout(glitchTimer);
+    root.classList.remove("is-glitching");
+    node.classList.remove("is-active", "is-soft");
+    void node.offsetWidth;
+    if (motion.reduced()) {
+      node.classList.add("is-soft");
+      glitchTimer = setTimeout(() => node.classList.remove("is-soft"), 320);
+      return;
+    }
+    root.classList.add("is-glitching");
+    node.classList.add("is-active");
+    glitchTimer = setTimeout(() => {
+      root.classList.remove("is-glitching");
+      node.classList.remove("is-active");
+    }, 920);
+  }
+
+  /* 本地合成的多层电流声；不支持 Web Audio 或被浏览器拦截时静默跳过。 */
   function signalStatic() {
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -453,36 +480,112 @@
       const ctx = staticAudio;
       const play = () => {
         try {
-          const duration = 0.34;
-          const buffer = ctx.createBuffer(
+          const duration = 0.85;
+          const now = ctx.currentTime;
+          const master = ctx.createGain();
+          master.gain.value = motion.reduced() ? 0.12 : 0.3;
+          const limiter = ctx.createDynamicsCompressor();
+          limiter.threshold.value = -16;
+          limiter.knee.value = 10;
+          limiter.ratio.value = 8;
+          limiter.attack.value = 0.002;
+          limiter.release.value = 0.18;
+          master.connect(limiter);
+          limiter.connect(ctx.destination);
+
+          const noise = ctx.createBuffer(
             1,
             Math.max(1, Math.floor(ctx.sampleRate * duration)),
             ctx.sampleRate,
           );
-          const data = buffer.getChannelData(0);
+          const data = noise.getChannelData(0);
           let last = 0;
           for (let i = 0; i < data.length; i++) {
-            const t = i / data.length;
-            const spike = Math.random() < 0.012 ? 1 : 0;
-            const noise = Math.random() * 2 - 1;
-            last = last * 0.35 + noise * 0.65;
-            const env = Math.min(1, t * 14) * Math.pow(1 - t, 1.7);
-            data[i] =
-              (last * 0.55 + spike * (Math.random() * 2 - 1)) * env;
+            const white = Math.random() * 2 - 1;
+            last = last * 0.6 + white * 0.4;
+            const spike = Math.random() < 0.006 ? 1.7 : 0.72;
+            data[i] = (white * 0.55 + last * 0.45) * spike;
           }
           const source = ctx.createBufferSource();
-          source.buffer = buffer;
-          const filter = ctx.createBiquadFilter();
-          filter.type = "bandpass";
-          filter.frequency.value = 2600;
-          filter.Q.value = 0.9;
-          const gain = ctx.createGain();
-          gain.gain.value = 0.085;
-          source.connect(filter);
-          filter.connect(gain);
-          gain.connect(ctx.destination);
-          source.start();
-          source.stop(ctx.currentTime + duration);
+          source.buffer = noise;
+          const band = ctx.createBiquadFilter();
+          band.type = "bandpass";
+          band.Q.value = 0.7;
+          band.frequency.setValueAtTime(480, now);
+          band.frequency.exponentialRampToValueAtTime(3200, now + 0.42);
+          band.frequency.exponentialRampToValueAtTime(880, now + duration);
+          const high = ctx.createBiquadFilter();
+          high.type = "highpass";
+          high.frequency.value = 220;
+          const noiseGain = ctx.createGain();
+          noiseGain.gain.setValueAtTime(0.0001, now);
+          noiseGain.gain.exponentialRampToValueAtTime(1, now + 0.03);
+          noiseGain.gain.setValueAtTime(1, now + duration * 0.45);
+          noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          source.connect(band);
+          band.connect(high);
+          high.connect(noiseGain);
+          noiseGain.connect(master);
+          source.start(now);
+          source.stop(now + duration);
+
+          const rumble = ctx.createOscillator();
+          rumble.type = "sawtooth";
+          rumble.frequency.setValueAtTime(64, now);
+          rumble.frequency.linearRampToValueAtTime(46, now + duration);
+          const low = ctx.createBiquadFilter();
+          low.type = "lowpass";
+          low.frequency.value = 180;
+          const rumbleGain = ctx.createGain();
+          rumbleGain.gain.setValueAtTime(0.0001, now);
+          rumbleGain.gain.exponentialRampToValueAtTime(0.14, now + 0.08);
+          rumbleGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          rumble.connect(low);
+          low.connect(rumbleGain);
+          rumbleGain.connect(master);
+          rumble.start(now);
+          rumble.stop(now + duration);
+
+          const whine = ctx.createOscillator();
+          whine.type = "square";
+          whine.frequency.setValueAtTime(4200, now);
+          whine.frequency.linearRampToValueAtTime(6100, now + 0.28);
+          whine.frequency.linearRampToValueAtTime(3800, now + duration);
+          const whineGain = ctx.createGain();
+          whineGain.gain.setValueAtTime(0.0001, now);
+          whineGain.gain.exponentialRampToValueAtTime(0.035, now + 0.1);
+          whineGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          whine.connect(whineGain);
+          whineGain.connect(master);
+          whine.start(now);
+          whine.stop(now + duration);
+
+          for (let i = 0; i < 7; i++) {
+            const at = now + 0.05 + Math.random() * (duration - 0.18);
+            const length = 0.015 + Math.random() * 0.04;
+            const burst = ctx.createBuffer(
+              1,
+              Math.max(1, Math.floor(ctx.sampleRate * length)),
+              ctx.sampleRate,
+            );
+            const burstData = burst.getChannelData(0);
+            for (let j = 0; j < burstData.length; j++)
+              burstData[j] =
+                (Math.random() * 2 - 1) * (1 - j / burstData.length);
+            const pop = ctx.createBufferSource();
+            pop.buffer = burst;
+            const popHigh = ctx.createBiquadFilter();
+            popHigh.type = "highpass";
+            popHigh.frequency.value = 1200;
+            const popGain = ctx.createGain();
+            popGain.gain.setValueAtTime(0.5, at);
+            popGain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+            pop.connect(popHigh);
+            popHigh.connect(popGain);
+            popGain.connect(master);
+            pop.start(at);
+            pop.stop(at + length);
+          }
         } catch {}
       };
       if (ctx.state === "suspended") {

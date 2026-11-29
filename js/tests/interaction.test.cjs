@@ -2414,20 +2414,27 @@ test("开场点击开始寻找钱包只回到主页，不自动搜索或显示�
   assert.equal(a.$("#suggestions").hidden, true);
   assert.equal(a.$("#suggestions").textContent, "");
   assert.equal(a.state().clues.filter((c) => c.id.startsWith("xiaolu-")).length, 0);
-  assert.equal(a.d.querySelectorAll(".signal-flash").length, 0);
+  assert.equal(a.d.querySelectorAll(".signal-glitch").length, 0);
 });
 
-test("小鹿回复在搜索后等待 1.5 秒，并同步触发一次屏幕闪烁", (t) => {
+test("小鹿回复在搜索后等待 1.5 秒，并触发一次完整的 CRT 干扰", (t) => {
   const a = boot(t, "index", memory());
   a.click("#intro-skip");
   a.search("钱包", { settle: false });
   assert.equal(a.$("#suggestions").textContent, "");
-  assert.equal(a.d.querySelectorAll(".signal-flash").length, 0);
+  assert.equal(a.d.querySelectorAll(".signal-glitch").length, 0);
   assert.equal(a.state().clues.filter((c) => c.id.startsWith("xiaolu-")).length, 0);
   a.flushWhisper();
   assert.match(a.$("#suggestions").textContent, /小鹿/);
-  assert.equal(a.d.querySelectorAll(".signal-flash.is-active").length, 1);
+  assert.equal(a.d.querySelectorAll(".signal-glitch.is-active").length, 1);
+  assert.equal(a.d.querySelectorAll(".glitch-rgb").length, 2);
+  assert.equal(a.d.querySelectorAll(".glitch-tear").length, 5);
+  assert.equal(a.d.querySelectorAll(".glitch-noise").length, 1);
+  assert.ok(a.d.documentElement.classList.contains("is-glitching"));
   assert.equal(a.state().clues.filter((c) => c.id.startsWith("xiaolu-")).length, 1);
+  a.tick();
+  assert.equal(a.d.querySelectorAll(".signal-glitch.is-active").length, 0);
+  assert.ok(!a.d.documentElement.classList.contains("is-glitching"));
 });
 
 test("没有小鹿回复的搜索不触发闪烁，也不留下待处理标记", (t) => {
@@ -2436,7 +2443,7 @@ test("没有小鹿回复的搜索不触发闪烁，也不留下待处理标记",
   a.search("系统", { settle: false });
   a.flushWhisper();
   assert.equal(a.$("#suggestions").textContent, "");
-  assert.equal(a.d.querySelectorAll(".signal-flash").length, 0);
+  assert.equal(a.d.querySelectorAll(".signal-glitch").length, 0);
   assert.equal(a.session.getItem("zhaohui-xiaolu-pending"), null);
 });
 
@@ -2447,7 +2454,7 @@ test("连续搜索只保留最后一次回应，不重复闪烁或收集", (t) =
   a.search("钥匙", { settle: false });
   a.flushWhisper();
   assert.equal(a.d.querySelectorAll("#suggestions .suggestion-response").length, 1);
-  assert.equal(a.d.querySelectorAll(".signal-flash.is-active").length, 1);
+  assert.equal(a.d.querySelectorAll(".signal-glitch.is-active").length, 1);
   assert.equal(a.state().clues.filter((c) => c.id.startsWith("xiaolu-")).length, 1);
 });
 
@@ -2478,7 +2485,7 @@ test("跨页搜索用待处理标记接着等待剩余时间", (t) => {
   assert.equal(a.session.getItem("zhaohui-xiaolu-pending"), null);
 });
 
-test("减少动态效果时保留回复但跳过屏幕闪烁", (t) => {
+test("减少动态效果时保留回复，只显示轻微提醒", (t) => {
   const local = memory(),
     store = makeStore(local);
   store.update((s) => {
@@ -2489,7 +2496,9 @@ test("减少动态效果时保留回复但跳过屏幕闪烁", (t) => {
   a.search("钱包", { settle: false });
   a.flushWhisper();
   assert.match(a.$("#suggestions").textContent, /小鹿/);
-  assert.equal(a.d.querySelectorAll(".signal-flash").length, 0);
+  assert.equal(a.d.querySelectorAll(".signal-glitch.is-active").length, 0);
+  assert.equal(a.d.querySelectorAll(".signal-glitch.is-soft").length, 1);
+  assert.ok(!a.d.documentElement.classList.contains("is-glitching"));
 });
 
 test("音频初始化失败时搜索与回复仍然正常", (t) => {

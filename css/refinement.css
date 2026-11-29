@@ -2378,28 +2378,155 @@ body > .utility {
   }
 }
 
-/* 随身袋沿用旧门户的物品目录，不把物品交还混进人员申请。 */
-/* 小鹿回应前的信号干扰：只闪一次，不拦截点击。 */
-.signal-flash {
+/* 小鹿回应前的 CRT 信号干扰：一次性、不拦截点击。 */
+.signal-glitch {
   position: fixed;
   inset: 0;
   z-index: 1000;
   pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+}
+.signal-glitch.is-active,
+.signal-glitch.is-soft {
+  opacity: 1;
+}
+.signal-glitch > span,
+.signal-glitch > i {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.glitch-flash {
   background: #fff;
+  opacity: 0;
+}
+.signal-glitch.is-active .glitch-flash {
+  animation: glitch-flash 900ms steps(1, end) 1 both;
+}
+.signal-glitch.is-soft .glitch-flash {
+  background: rgba(228, 240, 255, 0.5);
+  animation: glitch-soft 240ms ease-out 1 both;
+}
+@keyframes glitch-flash {
+  0% { opacity: 0; }
+  4% { opacity: 0.96; }
+  9% { opacity: 0.18; }
+  18% { opacity: 0.6; }
+  30% { opacity: 0.08; }
+  46% { opacity: 0.42; }
+  64% { opacity: 0.1; }
+  100% { opacity: 0; }
+}
+@keyframes glitch-soft {
+  0% { opacity: 0; }
+  22% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.glitch-noise {
+  opacity: 0;
+  mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+.signal-glitch.is-active .glitch-noise {
+  animation: glitch-noise 900ms steps(1, end) 1 both;
+}
+@keyframes glitch-noise {
+  0%, 7% { opacity: 0; }
+  10% { opacity: 0.55; }
+  24% { opacity: 0.34; }
+  38% { opacity: 0.5; }
+  54% { opacity: 0.28; }
+  70% { opacity: 0.1; }
+  84%, 100% { opacity: 0; }
+}
+.glitch-rgb {
+  inset: -12%;
   opacity: 0;
   mix-blend-mode: screen;
 }
-.signal-flash.is-active {
-  animation: signal-flash 320ms ease-out 1 both;
+.glitch-rgb-a {
+  background: linear-gradient(90deg, rgba(255, 0, 70, 0.55), transparent 24%, rgba(255, 0, 70, 0.38) 48%, transparent 72%, rgba(255, 0, 70, 0.45));
 }
-@keyframes signal-flash {
-  0% { opacity: 0; }
-  12% { opacity: 0.55; }
-  38% { opacity: 0.16; }
-  100% { opacity: 0; }
+.glitch-rgb-b {
+  background: linear-gradient(90deg, transparent, rgba(0, 190, 255, 0.55) 22%, transparent 44%, rgba(0, 190, 255, 0.35) 68%, transparent);
+}
+.signal-glitch.is-active .glitch-rgb-a {
+  animation: glitch-rgb-a 900ms steps(1, end) 1 both;
+}
+.signal-glitch.is-active .glitch-rgb-b {
+  animation: glitch-rgb-b 900ms steps(1, end) 1 both;
+}
+@keyframes glitch-rgb-a {
+  0%, 7% { opacity: 0; transform: translateX(0); }
+  11% { opacity: 0.9; transform: translateX(-16px) scaleX(1.03); }
+  20% { opacity: 0.8; transform: translateX(13px) scaleX(0.99); }
+  32% { opacity: 0.65; transform: translateX(-9px) scaleX(1.02); }
+  46% { opacity: 0.45; transform: translateX(6px); }
+  62% { opacity: 0.22; transform: translateX(-3px); }
+  78%, 100% { opacity: 0; transform: translateX(0); }
+}
+@keyframes glitch-rgb-b {
+  0%, 7% { opacity: 0; transform: translateX(0); }
+  12% { opacity: 0.85; transform: translateX(17px) scaleX(0.98); }
+  22% { opacity: 0.75; transform: translateX(-14px) scaleX(1.02); }
+  34% { opacity: 0.6; transform: translateX(8px); }
+  48% { opacity: 0.4; transform: translateX(-5px) scaleX(1.01); }
+  64% { opacity: 0.2; transform: translateX(2px); }
+  80%, 100% { opacity: 0; transform: translateX(0); }
+}
+.glitch-tear {
+  left: -6%;
+  right: -6%;
+  inset-block: auto;
+  height: 4px;
+  opacity: 0;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: invert(0.14) saturate(2.6) hue-rotate(85deg);
+  -webkit-backdrop-filter: invert(0.14) saturate(2.6) hue-rotate(85deg);
+}
+.tear-1 { top: 12%; height: 7%; }
+.tear-2 { top: 29%; height: 3%; }
+.tear-3 { top: 47%; height: 10%; }
+.tear-4 { top: 66%; height: 2.5%; }
+.tear-5 { top: 81%; height: 6%; }
+.signal-glitch.is-active .glitch-tear {
+  animation: glitch-tear 900ms steps(1, end) 1 both;
+}
+.signal-glitch.is-active .tear-2 { animation-delay: 40ms; }
+.signal-glitch.is-active .tear-4 { animation-delay: 90ms; }
+@keyframes glitch-tear {
+  0%, 6% { opacity: 0; transform: translateX(0) skewX(0); }
+  10% { opacity: 0.95; transform: translateX(-22px) skewX(-7deg); }
+  19% { opacity: 0.85; transform: translateX(26px) skewX(5deg); }
+  30% { opacity: 0.75; transform: translateX(-14px) skewX(-3deg); }
+  44% { opacity: 0.55; transform: translateX(10px) skewX(2deg); }
+  60% { opacity: 0.3; transform: translateX(-5px); }
+  76%, 100% { opacity: 0; transform: translateX(0) skewX(0); }
+}
+html.is-glitching {
+  overflow-x: hidden;
+}
+html.is-glitching body {
+  animation: glitch-shake 900ms steps(1, end) 1 both;
+  text-shadow: 2px 0 rgba(255, 0, 55, 0.55), -2px 0 rgba(0, 190, 255, 0.55);
+}
+@keyframes glitch-shake {
+  0%, 5% { transform: translate3d(0, 0, 0); }
+  8% { transform: translate3d(-5px, 1px, 0) skewX(0.8deg); }
+  13% { transform: translate3d(6px, -2px, 0) skewX(-1.1deg); }
+  20% { transform: translate3d(-4px, 2px, 0) skewX(0.5deg); }
+  28% { transform: translate3d(4px, -1px, 0); }
+  38% { transform: translate3d(-3px, 1px, 0) skewX(-0.4deg); }
+  50% { transform: translate3d(2px, 0, 0); }
+  64% { transform: translate3d(-1px, 0, 0); }
+  76%, 100% { transform: translate3d(0, 0, 0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .signal-flash.is-active { animation: none; opacity: 0; }
+  html.is-glitching body { animation: none; text-shadow: none; }
+  .signal-glitch.is-active { opacity: 0; }
+  .signal-glitch.is-soft .glitch-flash { animation: glitch-soft 240ms ease-out 1 both; }
 }
 .suggestions > a.suggestion-response { display: block; text-decoration: underline; }
 
