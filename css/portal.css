@@ -218,7 +218,7 @@ dialog { border:2px solid #7fa2bf; border-radius:0; background:#f8fbfd; padding:
 .intro-article { padding:24px 30px; }
 .intro-kicker { color:#6888a0; font-size:11px; }
 .intro-kicker>span { margin-right:8px; font-weight:bold; }
-#intro-title,.guide-document h1 { font:bold 23px/1.6 Arial,"Microsoft YaHei",sans-serif; color:#2a5f89; margin:12px 0 18px; letter-spacing:0; }
+#intro-title,.guide-document h1 { font:bold 32px/1.5 Arial,"Microsoft YaHei",sans-serif; color:#2a5f89; margin:12px 0 18px; letter-spacing:0; }
 .intro-story { color:#526d80; font-size:14px; line-height:1.95; }
 .intro-story p { margin:0 0 12px; }
 .intro-instructions { border:1px solid #c6d8e6; background:#f7fafd; padding:15px; margin:20px 0; }
@@ -309,7 +309,7 @@ dialog { border:2px solid #7fa2bf; border-radius:0; background:#f8fbfd; padding:
   .closing { padding:12px; }
   .closing>span:last-child { display:none; }
   .intro-article { padding:20px; }
-  #intro-title,.guide-document h1 { font-size:21px; }
+  #intro-title,.guide-document h1 { font-size:26px; }
   .intro-header { font-size:11px; padding:7px 12px; }
   .intro-entry { gap:7px; }
   .intro-entry button { padding:9px 12px; }
