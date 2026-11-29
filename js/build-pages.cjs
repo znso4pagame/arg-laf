@@ -57,11 +57,14 @@ function buildSite(destination = path.join(root, "_site")) {
       path.join(root, "assets", image),
       path.join(out, "assets", image),
     );
-  const achievementIcons = fs
-    .readdirSync(path.join(root, "assets", "achievements"))
-    .filter((x) => x.endsWith(".png"))
-    .sort()
-    .map((x) => `assets/achievements/${x}`);
+  const achievementIconsDir = path.join(root, "assets", "achievements");
+  const achievementIcons = fs.existsSync(achievementIconsDir)
+    ? fs
+        .readdirSync(achievementIconsDir)
+        .filter((x) => x.endsWith(".png"))
+        .sort()
+        .map((x) => `assets/achievements/${x}`)
+    : [];
   for (const image of achievementIcons) {
     fs.mkdirSync(path.dirname(path.join(out, image)), { recursive: true });
     fs.copyFileSync(path.join(root, image), path.join(out, image));

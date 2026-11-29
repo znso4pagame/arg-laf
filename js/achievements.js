@@ -31,17 +31,6 @@
       how: "正确识别同一事件的原件与副本",
       icon: "📑",
     },
-    "blue-marble": {
-      title: "蓝色玻璃珠",
-      how: "通过蓝色玻璃珠线索找到 Danny 网站",
-      icon: "🔵",
-      image: "../assets/achievements/blue-marble.png",
-    },
-    "found-url": {
-      title: "网址线索",
-      how: "在“寻找物品”中找到网址并到达汇合点",
-      icon: "🔗",
-    },
     "final-sign": { title: "终局签署", how: "确认“终局签署”", icon: "✍️" },
     "final-abandon": { title: "放弃", how: "确认“放弃”终局", icon: "🚪" },
     "clue-assist": { title: "线索辅助", how: "开启“线索辅助”功能", icon: "💡" },

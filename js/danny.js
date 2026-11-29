@@ -89,7 +89,6 @@
       const f = files[key];
       return (
         !!f?.tab &&
-        (key !== "return-note" || store.read().belongings.returned) &&
         (f.access === "guest" ||
           (staff() &&
             ((f.access === "staff" &&
@@ -131,9 +130,9 @@
         .filter(([key]) => canRead(key) && key !== "door-back")
         .map(([key, f]) => ({ ...f, key }));
     function progressSignature() {
-      return String(store.read().belongings.returned) + ":" + (staff()
+      return staff()
         ? ["cabinet", "compared", "timeline", "verified"].map(flag).join("|")
-        : "guest:" + String(store.read().introduced));
+        : "guest:" + String(store.read().introduced);
     }
     function refreshReadMarkers() {
       d.querySelectorAll(".entry-list [data-read]").forEach((b) => {
@@ -252,10 +251,6 @@
       motion.cancelTree(pane);
       pane.innerHTML = `<div class="reading-head"><span>${esc(f.source)}</span><button id="close-reading">收起</button></div><h2>${esc(f.title)}</h2>${body(f)}${["door-front", "door-back"].includes(key) ? `<button data-read="${key === "door-front" ? "door-back" : "door-front"}" class="flip-photo">${key === "door-front" ? "翻到背面" : "翻回正面"}</button>` : ""}${key === "intake" ? '<p><a href="index.html#application">原登记系统 / 人员申请附件</a></p>' : ""}<p class="save-note">本份材料已保存在“我的”。</p>`;
       store.collect({ ...f, url: "danny.html#" + f.tab + "--" + f.id });
-      if (key === "return-note") {
-        // achievement: found-url
-        unlockAchievement("found-url");
-      }
       const row = d
         .querySelector('.entry-list [data-read="' + key + '"]')
         ?.closest("article");
