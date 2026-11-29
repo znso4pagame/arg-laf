@@ -231,6 +231,8 @@ dialog { border:2px solid #7fa2bf; border-radius:0; background:#f8fbfd; padding:
 .intro-instructions li p { font-size:12px; line-height:1.9; color:#5d798e; margin:0; }
 .intro-instructions strong { color:#3c6684; }
 .intro-form>label { display:block; font-size:13px; color:#395f7b; margin-bottom:9px; }
+.intro-form>.intro-goal { margin:0 0 9px; font-size:13px; color:#395f7b; }
+.intro-form>.intro-goal strong { color:#225c89; letter-spacing:1px; }
 .intro-entry { display:flex; gap:9px; }
 .intro-entry input { min-width:0; width:100%; padding:10px 12px; border:1px solid #9ab6cb; color:#304f65; border-radius:0; }
 .intro-entry button { flex-shrink:0; padding:10px 18px; background:linear-gradient(#edf5fb,#cadeed); border:1px solid #80a4c0; color:#205d8a; font-size:12px; }

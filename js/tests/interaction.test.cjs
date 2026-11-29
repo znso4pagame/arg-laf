@@ -1276,7 +1276,7 @@ test("主站注销可取消，确认后清除本轮全部记录并回到初始�
   a.click("#confirm-reset");
   const reset = a.state();
   assert.equal(reset.ending, "");
-  assert.equal(reset.goal, "");
+  assert.equal(reset.goal, "钱包");
   assert.equal(reset.name, "");
   assert.equal(reset.clues.length, 0);
   assert.equal(reset.notes.length, 0);
@@ -1289,7 +1289,8 @@ test("主站注销可取消，确认后清除本轮全部记录并回到初始�
   assert.equal(local.getItem("zhaohui-story-v1"), "old-save");
   assert.ok(a.$("#intro").open);
   assert.equal(a.w.location.hash, "#home");
-  assert.equal(a.$("#intro-item").value, "钱包");
+  assert.equal(a.$("#intro-item"), null);
+  assert.match(a.$("#intro").textContent, /找回的是钱包/);
   a.submit("#intro-form");
   assert.equal(a.state().goal, "钱包");
   assert.ok(a.state().introduced);
@@ -1315,7 +1316,7 @@ test("Danny 注销取消不丢进度，确认后退出会话并提供回到开�
   assert.match(a.$("#site-main").textContent, /本轮调查尚未开始/);
   const main = boot(t, "index", local, session, "#home");
   assert.ok(main.$("#intro").open);
-  assert.equal(main.state().goal, "");
+  assert.equal(main.state().goal, "钱包");
 });
 test("注销后后退到旧查询不会恢复旧目标或旧笔记", (t) => {
   const a = boot(t);
@@ -1329,7 +1330,7 @@ test("注销后后退到旧查询不会恢复旧目标或旧笔记", (t) => {
   traverse(a, "back");
   assert.equal(a.w.location.hash, "#home");
   assert.equal(a.state().runToken, token);
-  assert.equal(a.state().goal, "");
+  assert.equal(a.state().goal, "钱包");
   assert.equal(a.state().clues.length, 0);
   assert.ok(a.$("#intro").open);
   assert.ok(!a.d.body.classList.contains("notebook-mode"));
@@ -1409,9 +1410,8 @@ test("有重复关键词的历史记录按原次序恢复，不错误跳到第�
   a.click("#query-back");
   assert.equal(a.$("#search").value, "耳机");
 });
-test("注销会清除打开的提示与临时通知，开场输入不会沿用上轮内容", (t) => {
+test("注销会清除打开的提示与临时通知，开场目标固定为钱包", (t) => {
   const a = boot(t);
-  a.set("#intro-item", "旧物");
   a.submit("#intro-form");
   a.click("#hint-toggle");
   a.search("钱包");
@@ -1424,7 +1424,9 @@ test("注销会清除打开的提示与临时通知，开场输入不会沿用�
   assert.equal(a.$("#hint-content").hidden, true);
   assert.equal(a.$("#hint-body").textContent, "");
   assert.equal(a.$("#toast").hidden, true);
-  assert.equal(a.$("#intro-item").value, "钱包");
+  assert.equal(a.$("#intro").open, true);
+  assert.equal(a.$("#intro-item"), null);
+  assert.equal(a.state().goal, "钱包");
 });
 
 test("旧标签页的员工会话不会因新一轮在别处登录而重新生效", (t) => {
@@ -2018,7 +2020,7 @@ function offerFound(a, id) {
   a.click(`[data-inspect-found="${id}"]`);
   a.click(`[data-return-found="${id}"]`);
 }
-test("随身三件拾获物需先检查并听完失物特征，不改变玩家自己的目标", (t) => {
+test("随身三件拾获物需先检查并听完失物特征，固定目标始终是钱包", (t) => {
   const a = boot(t);
   a.click('#intro-skip');
   a.click('[data-nav=mine]');
@@ -2031,7 +2033,7 @@ test("随身三件拾获物需先检查并听完失物特征，不改变玩家�
   a.click('#close-modal');
   assert.equal(a.d.activeElement.dataset.inspectFound, 'packet');
   describeFound(a);
-  assert.equal(a.state().goal, '');
+  assert.equal(a.state().goal, '钱包');
   a.search('钱包');
   describeFound(a);
   assert.equal(a.state().goal, '钱包');
@@ -2447,4 +2449,43 @@ test("富文本：Danny 材料正文中的 **重点** 也渲染为 strong", (t) 
   const a = boot(t, "danny", memory(), memory());
   a.click('[data-read="camera"]');
   assert.match(a.$("#reading-pane").innerHTML, /<strong>隔了好几天<\/strong>/);
+});
+
+test("开场固定寻找钱包：没有目标输入框，直接告知目标", (t) => {
+  const a = boot(t, "index", memory());
+  assert.ok(a.$("#intro").open);
+  assert.equal(a.$("#intro-item"), null);
+  assert.equal(a.$("#intro").querySelector("input"), null);
+  assert.doesNotMatch(a.$("#intro").textContent, /你想找回什么/);
+  assert.match(a.$("#intro").textContent, /钱包/);
+  assert.match(a.$("#intro-form button").textContent, /钱包/);
+  assert.equal(a.$("#search-objective").hidden, false);
+  assert.equal(a.$("#objective-name").textContent, "钱包");
+  a.submit("#intro-form");
+  assert.equal(a.state().goal, "钱包");
+  assert.ok(a.state().introduced);
+  assert.equal(a.$("#objective-name").textContent, "钱包");
+});
+
+test("搜索其他物品不会改变固定目标，钱包仍是唯一目标", (t) => {
+  const a = boot(t, "index", memory());
+  a.click("#intro-skip");
+  a.search("钥匙");
+  assert.equal(a.state().goal, "钱包");
+  a.search("耳机");
+  assert.equal(a.state().goal, "钱包");
+  assert.equal(a.$("#objective-name").textContent, "钱包");
+});
+
+test("旧存档里的自定义寻找目标读取时归一为钱包", (t) => {
+  const local = memory(),
+    store = makeStore(local);
+  store.update((s) => {
+    s.goal = "钥匙";
+    s.introduced = true;
+  });
+  assert.equal(store.read().goal, "钱包");
+  const a = boot(t, "index", local);
+  assert.equal(a.state().goal, "钱包");
+  assert.equal(a.$("#objective-name").textContent, "钱包");
 });

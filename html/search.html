@@ -154,7 +154,7 @@
           ><input
             id="search"
             type="search"
-            placeholder="试试搜索：钱包、钥匙、校园卡……"
+            placeholder="试试搜索：钱包、皮夹、旧馆站……"
             autocomplete="off"
             maxlength="80"
             aria-controls="suggestions"
@@ -336,7 +336,7 @@
         <div class="intro-kicker"><span>01</span> 开始查询之前</div>
         <h2 id="intro-title" tabindex="-1">你只是来找一件东西。</h2>
         <div class="intro-story" id="intro-description">
-          <p>回到住处，你伸手去摸口袋，才发现有件惯常带在身上的东西不见了。</p>
+          <p>回到住处，你伸手去摸口袋，才发现惯常带在身上的钱包不见了。</p>
           <p>
             你沿原路折返，问过路边的店，也翻遍了包。没有人见过它。夜深后，你在一条不起眼的搜索结果里，点开了“找回网”。
           </p>
@@ -375,21 +375,12 @@
           </ol>
         </section>
         <form id="intro-form" class="intro-form">
-          <label for="intro-item">这一次，你想找回什么？</label>
-          <div class="intro-entry">
-            <input
-              id="intro-item"
-              name="property"
-              value="钱包"
-              required
-              maxlength="40"
-              autocomplete="off"
-              placeholder="如：钱包、钥匙、耳机"
-            /><button type="submit">开始寻找 ↗</button>
-          </div>
-          <p id="intro-error" class="form-error" role="alert" hidden>
-            先写下一件想找回的物品。
+          <p class="intro-goal">
+            这一次，你来找回的是<strong>钱包</strong>。
           </p>
+          <div class="intro-entry">
+            <button type="submit">开始寻找钱包 ↗</button>
+          </div>
         </form>
         <div class="intro-bottom">
           <p>本故事为虚构。查阅进度保留在当前浏览器，可随时重读这篇小记。</p>

@@ -19,6 +19,8 @@
         })[c],
     );
   const rich = (v) => esc(v).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  /* 本轮固定寻找钱包，开场不再询问玩家。 */
+  const GOAL = "钱包";
   let mineFilter = "all",
     selected = [],
     mineQuery = "",
@@ -517,8 +519,6 @@
         s.searchHistory = s.searchHistory.slice(-12);
         s.searchCursor = s.searchHistory.length - 1;
       }
-      if (!s.goal && !/^(你好|谢谢|天气|系统)$/.test(query) &&
-        !/^(你丢了什么|你的失物|你的东西|你捡过|我也丢过|能透光|包纸|交还)/.test(matcher.fold(query))) s.goal = query;
     });
     renderResults(query);
     updateChrome();
@@ -951,7 +951,6 @@
       clearTimeout(toastTimer);
       $("#toast").hidden = true;
       $("#toast").replaceChildren();
-      $("#intro-form").reset();
       closeHint();
       $("#hint-content").hidden = true;
       $("#hint-toggle").setAttribute("aria-expanded", "false");
@@ -1023,14 +1022,12 @@
     }
     if (form.id === "intro-form") {
       e.preventDefault();
-      const goal = $("#intro-item").value.trim();
-      if (!goal) return;
       store.update((s) => {
-        s.goal = goal;
+        s.goal = GOAL;
         s.introduced = true;
       });
       $("#intro").close();
-      search(goal, { navigate: true });
+      search(GOAL, { navigate: true });
     }
     if (form.id === "personal-note-form") {
       e.preventDefault();

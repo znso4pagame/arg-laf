@@ -20,7 +20,7 @@
     runToken: "initial",
     revision: 0,
     introduced: false,
-    goal: "",
+    goal: "钱包",
     lastQuery: "",
     searchHistory: [],
     searchCursor: -1,
@@ -79,7 +79,8 @@
       : "initial";
     state.revision = Math.max(0, Number(raw.revision) || 0);
     state.introduced = raw.introduced === true;
-    state.goal = text(raw.goal, 60);
+    /* 本轮固定寻找钱包；旧存档里的自定义目标一并归一。 */
+    state.goal = "钱包";
     state.lastQuery = text(raw.lastQuery, 80);
     state.searchHistory = Array.isArray(raw.searchHistory)
       ? raw.searchHistory
