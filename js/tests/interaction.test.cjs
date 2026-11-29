@@ -34,16 +34,25 @@ function boot(
     w = dom.window,
     d = w.document,
     errors = [],
-    timers = [];
+    timers = new Map();
+  let timerId = 0;
   if (navigationState)
     w.history.replaceState(navigationState, "", w.location.href);
   Object.defineProperty(w, "localStorage", { value: local });
   Object.defineProperty(w, "sessionStorage", { value: session });
-  w.setTimeout = (fn) => {
-    timers.push(fn);
-    return timers.length;
+  w.setTimeout = (fn, delay) => {
+    timerId += 1;
+    timers.set(timerId, {
+      fn,
+      delay: Number(delay) || 0,
+      cancelled: false,
+    });
+    return timerId;
   };
-  w.clearTimeout = () => {};
+  w.clearTimeout = (id) => {
+    const timer = timers.get(id);
+    if (timer) timer.cancelled = true;
+  };
   const media = {
     matches: !!motionOptions?.systemReduced,
     listeners: [],
@@ -122,6 +131,7 @@ function boot(
     click = (s) => {
       assert.ok($(s), "存在 " + s);
       $(s).click();
+      flushWhisper();
     },
     set = (s, v) => {
       $(s).value = v;
@@ -131,6 +141,13 @@ function boot(
       $(s).dispatchEvent(
         new w.Event("submit", { bubbles: true, cancelable: true }),
       );
+  const flushWhisper = () => {
+    for (const [id, timer] of [...timers]) {
+      if (timer.delay < 1000 || timer.delay > 1500) continue;
+      timers.delete(id);
+      if (!timer.cancelled) timer.fn();
+    }
+  };
   return {
     w,
     d,
@@ -143,10 +160,18 @@ function boot(
     local,
     session,
     state: () => w.ZHAOHUI_JOURNEY.read(),
-    tick: () => timers.splice(0).forEach((fn) => fn()),
-    search: (q) => {
+    tick: () => {
+      const due = [...timers.values()];
+      timers.clear();
+      due.forEach((timer) => {
+        if (!timer.cancelled) timer.fn();
+      });
+    },
+    flushWhisper,
+    search: (q, { settle = true } = {}) => {
       set("#search", q);
       submit("#search-form");
+      if (settle) flushWhisper();
     },
   };
 }
@@ -1858,6 +1883,7 @@ test("独立结果页可直接打开与刷新，顶部搜索框保留查询并�
 test("结果页小鹿回复独立于自动补全，未触发时保持隐藏", (t) => {
   const local = memory();
   const a = boot(t, "search", local, memory(), "?q=" + encodeURIComponent("小鹿"));
+  a.flushWhisper();
   assert.equal(a.$("#xiaolu-message").hidden, false);
   assert.match(a.$("#xiaolu-message").textContent, /小鹿/);
   assert.equal(a.$("#suggestions").hidden, true);
@@ -1917,6 +1943,7 @@ test("首页提交搜索仍本地渲染，自动补全与小鹿回复互不覆�
   assert.ok(a.$("#suggestions [data-suggestion]"));
   assert.equal(a.$("#suggestions .suggestion-response"), null);
   a.submit("#search-form");
+  a.flushWhisper();
   assert.ok(a.$('[data-item="0816"]'));
   assert.match(a.$("#suggestions").textContent, /小鹿/);
   assert.equal(a.$("#suggestions [data-suggestion]"), null);
@@ -2373,4 +2400,107 @@ test("随身拾获物支线已移除：无入口、无数据、无残留存档�
   assert.equal(a.$(".found-pocket"), null);
   assert.equal(a.d.querySelector("[data-inspect-found]"), null);
   assert.doesNotMatch(a.$("#results").textContent, /随身拾获物/);
+});
+
+test("开场点击开始寻找钱包只回到主页，不自动搜索或显示小鹿", (t) => {
+  const a = boot(t, "index", memory());
+  a.submit("#intro-form");
+  assert.equal(a.$("#intro").open, false);
+  assert.equal(a.$("#search").value, "");
+  assert.equal(a.state().lastQuery, "");
+  assert.equal(a.state().goal, "钱包");
+  assert.ok(a.state().introduced);
+  assert.equal(a.w.location.hash, "#home");
+  assert.equal(a.$("#suggestions").hidden, true);
+  assert.equal(a.$("#suggestions").textContent, "");
+  assert.equal(a.state().clues.filter((c) => c.id.startsWith("xiaolu-")).length, 0);
+  assert.equal(a.d.querySelectorAll(".signal-flash").length, 0);
+});
+
+test("小鹿回复在搜索后等待 1.5 秒，并同步触发一次屏幕闪烁", (t) => {
+  const a = boot(t, "index", memory());
+  a.click("#intro-skip");
+  a.search("钱包", { settle: false });
+  assert.equal(a.$("#suggestions").textContent, "");
+  assert.equal(a.d.querySelectorAll(".signal-flash").length, 0);
+  assert.equal(a.state().clues.filter((c) => c.id.startsWith("xiaolu-")).length, 0);
+  a.flushWhisper();
+  assert.match(a.$("#suggestions").textContent, /小鹿/);
+  assert.equal(a.d.querySelectorAll(".signal-flash.is-active").length, 1);
+  assert.equal(a.state().clues.filter((c) => c.id.startsWith("xiaolu-")).length, 1);
+});
+
+test("没有小鹿回复的搜索不触发闪烁，也不留下待处理标记", (t) => {
+  const a = boot(t, "index", memory());
+  a.click("#intro-skip");
+  a.search("系统", { settle: false });
+  a.flushWhisper();
+  assert.equal(a.$("#suggestions").textContent, "");
+  assert.equal(a.d.querySelectorAll(".signal-flash").length, 0);
+  assert.equal(a.session.getItem("zhaohui-xiaolu-pending"), null);
+});
+
+test("连续搜索只保留最后一次回应，不重复闪烁或收集", (t) => {
+  const a = boot(t, "index", memory());
+  a.click("#intro-skip");
+  a.search("钱包", { settle: false });
+  a.search("钥匙", { settle: false });
+  a.flushWhisper();
+  assert.equal(a.d.querySelectorAll("#suggestions .suggestion-response").length, 1);
+  assert.equal(a.d.querySelectorAll(".signal-flash.is-active").length, 1);
+  assert.equal(a.state().clues.filter((c) => c.id.startsWith("xiaolu-")).length, 1);
+});
+
+test("跨页搜索用待处理标记接着等待剩余时间", (t) => {
+  const local = memory(),
+    session = memory(),
+    store = makeStore(local);
+  store.update((s) => (s.introduced = true));
+  session.setItem(
+    "zhaohui-xiaolu-pending",
+    JSON.stringify({
+      runToken: store.read().runToken,
+      query: "钱包",
+      at: Date.now(),
+    }),
+  );
+  const a = boot(
+    t,
+    "search",
+    local,
+    session,
+    "?q=" + encodeURIComponent("钱包"),
+  );
+  assert.equal(a.$("#xiaolu-message").hidden, true);
+  a.flushWhisper();
+  assert.equal(a.$("#xiaolu-message").hidden, false);
+  assert.match(a.$("#xiaolu-message").textContent, /小鹿/);
+  assert.equal(a.session.getItem("zhaohui-xiaolu-pending"), null);
+});
+
+test("减少动态效果时保留回复但跳过屏幕闪烁", (t) => {
+  const local = memory(),
+    store = makeStore(local);
+  store.update((s) => {
+    s.introduced = true;
+    s.settings.reduced = true;
+  });
+  const a = boot(t, "index", local);
+  a.search("钱包", { settle: false });
+  a.flushWhisper();
+  assert.match(a.$("#suggestions").textContent, /小鹿/);
+  assert.equal(a.d.querySelectorAll(".signal-flash").length, 0);
+});
+
+test("音频初始化失败时搜索与回复仍然正常", (t) => {
+  const a = boot(t, "index", memory());
+  a.click("#intro-skip");
+  a.w.AudioContext = class {
+    constructor() {
+      throw new Error("audio blocked");
+    }
+  };
+  a.search("钱包", { settle: false });
+  a.flushWhisper();
+  assert.match(a.$("#suggestions").textContent, /小鹿/);
 });

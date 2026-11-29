@@ -219,37 +219,39 @@
         )
         .join("");
   }
-  function earlyWhisper(s) {
-    const query = $("#search").value;
-    const records = searchIndex.matches(query, data.items);
-    const reply = window.ZHAOHUI_XIAOLU.next(query, s, { itemMatch: records.length > 0 });
-    if (!reply) return false;
-    const note = responseTarget();
-    motion.cancelTree(note);
-    note.hidden = false;
-    note.innerHTML =
-      `<button type="button" class="suggestion-response" data-search="${esc(reply.text)}" title="用这句话继续查询">${esc(reply.text)}</button>`;
-    motion.enter(note, { items: ".suggestion-response" });
-    store.collect({
-      id: reply.id, kind: "message", title: "查询建议 / " + reply.text,
-      source: "找回网 · 实际显示的查询建议", summary: reply.text, body: [reply.text],
-    });
-    updateChrome();
-    return true;
-  }
-  function whisper() {
-    const s = store.read();
-    if (s.ending) return;
-    if (!s.flags.includes("staff") && !s.flags.includes("verified") &&
-      !has("clause") && !has("conversation")) {
-      earlyWhisper(s);
-      return;
-    }
-    const q = matcher.fold($("#search").value);
-    if (/你捡过|你也丢|你丢了什么|捡到的|你的失物|你的东西|还给你|能透光装在纸里|包纸的一角是焦的|我也丢过一样东西/.test(q)) {
-      earlyWhisper(s);
-      return;
-    }
+  const WHISPER_DELAY = 1500;
+  const WHISPER_KEY = "zhaohui-xiaolu-pending";
+  let whisperTimer = 0,
+    whisperSeq = 0,
+    whisperFlash = null,
+    staticAudio = null;
+
+  /* 先判断这次查询是否会得到小鹿的回应，避免没有回应时也播放干扰效果。 */
+  function whisperPlan(s) {
+    const query = String($("#search").value || "").trim();
+    if (s.ending) return null;
+    const early = () => {
+      if (!query) return null;
+      const records = searchIndex.matches(query, data.items);
+      const reply = window.ZHAOHUI_XIAOLU.next(query, s, {
+        itemMatch: records.length > 0,
+      });
+      return reply ? { type: "early", reply } : null;
+    };
+    if (
+      !s.flags.includes("staff") &&
+      !s.flags.includes("verified") &&
+      !has("clause") &&
+      !has("conversation")
+    )
+      return early();
+    const q = matcher.fold(query);
+    if (
+      /你捡过|你也丢|你丢了什么|捡到的|你的失物|你的东西|还给你|能透光装在纸里|包纸的一角是焦的|我也丢过一样东西/.test(
+        q,
+      )
+    )
+      return early();
     const stage = s.flags.includes("verified")
       ? "truth"
       : has("conversation")
@@ -272,8 +274,8 @@
       stage === "truth" &&
       s.clues.some((c) => c.id.startsWith("whisper-truth"))
     )
-      return;
-    if (has(id)) return;
+      return null;
+    if (has(id)) return null;
     const words =
       stage === "truth"
         ? ["我没有找到你的东西。", "我只是想离开。", "你自己选。"]
@@ -288,16 +290,9 @@
               : stage === "first"
                 ? ["我是小鹿。", "旧记录还在。"]
                 : ["你看到旧档了。", "我还在等。"];
-    const note = responseTarget();
-    note.hidden = false;
-    motion.cancelTree(note);
-    note.innerHTML = words
-      .map((t) => `<div class="suggestion-response">${esc(t)}</div>`)
-      .join("");
-    motion.enter(note, { items: ".suggestion-response" });
-    store.collect({
+    return {
+      type: "late",
       id,
-      kind: "message",
       title:
         stage === "truth"
           ? "查询建议里的最后几句话"
@@ -309,12 +304,195 @@
                 : context === "identity"
                   ? "身份"
                   : "Danny"),
-      source: "找回网 · 实际显示的查询建议",
-      body: words,
-      summary: words[0],
-    });
-    updateChrome();
+      words,
+    };
   }
+
+  function showWhisper(plan) {
+    if (!plan) return false;
+    const note = responseTarget();
+    if (!note) return false;
+    motion.cancelTree(note);
+    note.hidden = false;
+    if (plan.type === "early") {
+      const reply = plan.reply;
+      note.innerHTML = `<button type="button" class="suggestion-response" data-search="${esc(reply.text)}" title="用这句话继续查询">${esc(reply.text)}</button>`;
+      motion.enter(note, { items: ".suggestion-response" });
+      store.collect({
+        id: reply.id,
+        kind: "message",
+        title: "查询建议 / " + reply.text,
+        source: "找回网 · 实际显示的查询建议",
+        summary: reply.text,
+        body: [reply.text],
+      });
+    } else {
+      note.innerHTML = plan.words
+        .map((t) => `<div class="suggestion-response">${esc(t)}</div>`)
+        .join("");
+      motion.enter(note, { items: ".suggestion-response" });
+      store.collect({
+        id: plan.id,
+        kind: "message",
+        title: plan.title,
+        source: "找回网 · 实际显示的查询建议",
+        body: plan.words,
+        summary: plan.words[0],
+      });
+    }
+    updateChrome();
+    return true;
+  }
+
+  /* 非搜索触发的回应（例如申请面板）沿用立即显示，不播放干扰效果。 */
+  function whisper() {
+    showWhisper(whisperPlan(store.read()));
+  }
+
+  function readWhisperMarker() {
+    try {
+      const raw = JSON.parse(sessionStorage.getItem(WHISPER_KEY) || "null");
+      return raw && typeof raw === "object" ? raw : null;
+    } catch {
+      return null;
+    }
+  }
+  function clearWhisperMarker() {
+    try {
+      sessionStorage.removeItem(WHISPER_KEY);
+    } catch {}
+  }
+  function clearWhisperTimer() {
+    if (whisperTimer) {
+      clearTimeout(whisperTimer);
+      whisperTimer = 0;
+    }
+  }
+  function cancelWhisper() {
+    whisperSeq++;
+    clearWhisperTimer();
+    clearWhisperMarker();
+  }
+  function queueWhisper(s) {
+    cancelWhisper();
+    if (!whisperPlan(s)) return;
+    const query = String($("#search").value || "").trim();
+    try {
+      sessionStorage.setItem(
+        WHISPER_KEY,
+        JSON.stringify({ runToken: s.runToken, query, at: Date.now() }),
+      );
+    } catch {}
+    const seq = whisperSeq;
+    whisperTimer = setTimeout(() => {
+      whisperTimer = 0;
+      if (seq !== whisperSeq) return;
+      revealWhisper();
+    }, WHISPER_DELAY);
+  }
+  function revealWhisper() {
+    const pending = readWhisperMarker();
+    const query = String($("#search").value || "").trim();
+    if (pending && pending.query !== query) {
+      clearWhisperMarker();
+      return;
+    }
+    const plan = whisperPlan(store.read());
+    clearWhisperMarker();
+    if (!plan) return;
+    signalFlash();
+    signalStatic();
+    showWhisper(plan);
+  }
+  /* 页面重新加载后接着等待剩余时间，定时器不依赖上一页是否还活着。 */
+  function resumeWhisper() {
+    const pending = readWhisperMarker();
+    if (!pending) return;
+    const query = String($("#search").value || "").trim();
+    if (pending.runToken !== store.read().runToken || pending.query !== query) {
+      clearWhisperMarker();
+      return;
+    }
+    const elapsed = Date.now() - Number(pending.at || 0);
+    if (!Number.isFinite(elapsed) || elapsed > WHISPER_DELAY + 8000) {
+      clearWhisperMarker();
+      return;
+    }
+    const remaining = Math.max(0, WHISPER_DELAY - elapsed);
+    clearWhisperTimer();
+    const seq = ++whisperSeq;
+    whisperTimer = setTimeout(() => {
+      whisperTimer = 0;
+      if (seq !== whisperSeq) return;
+      revealWhisper();
+    }, remaining);
+  }
+
+  function signalFlash() {
+    if (motion.reduced()) return;
+    if (!whisperFlash) {
+      whisperFlash = document.createElement("div");
+      whisperFlash.className = "signal-flash";
+      whisperFlash.setAttribute("aria-hidden", "true");
+      whisperFlash.addEventListener("animationend", () =>
+        whisperFlash.classList.remove("is-active"),
+      );
+    }
+    if (!whisperFlash.isConnected) document.body.append(whisperFlash);
+    whisperFlash.classList.remove("is-active");
+    void whisperFlash.offsetWidth;
+    whisperFlash.classList.add("is-active");
+  }
+
+  /* 本地合成的短电流声；不支持 Web Audio 或被浏览器拦截时静默跳过。 */
+  function signalStatic() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!staticAudio) staticAudio = new Ctx();
+      const ctx = staticAudio;
+      const play = () => {
+        try {
+          const duration = 0.34;
+          const buffer = ctx.createBuffer(
+            1,
+            Math.max(1, Math.floor(ctx.sampleRate * duration)),
+            ctx.sampleRate,
+          );
+          const data = buffer.getChannelData(0);
+          let last = 0;
+          for (let i = 0; i < data.length; i++) {
+            const t = i / data.length;
+            const spike = Math.random() < 0.012 ? 1 : 0;
+            const noise = Math.random() * 2 - 1;
+            last = last * 0.35 + noise * 0.65;
+            const env = Math.min(1, t * 14) * Math.pow(1 - t, 1.7);
+            data[i] =
+              (last * 0.55 + spike * (Math.random() * 2 - 1)) * env;
+          }
+          const source = ctx.createBufferSource();
+          source.buffer = buffer;
+          const filter = ctx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.value = 2600;
+          filter.Q.value = 0.9;
+          const gain = ctx.createGain();
+          gain.gain.value = 0.085;
+          source.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          source.start();
+          source.stop(ctx.currentTime + duration);
+        } catch {}
+      };
+      if (ctx.state === "suspended") {
+        const resumed = ctx.resume();
+        if (resumed?.then) resumed.then(play, () => {});
+        else play();
+      } else play();
+    } catch {}
+  }
+
   const iconPaths = {
     钱包: "M5 8h23v19H5z M5 8V5h20v3 M20 15h8v7h-8z",
     钥匙: "M17 10a6 6 0 1 1-12 0a6 6 0 1 1 12 0 M15 14l13 13 M22 21l3-3 M25 24l3-3",
@@ -470,7 +648,7 @@
     });
     renderResults(query);
     updateChrome();
-    if (respond) whisper();
+    if (respond) queueWhisper(store.read());
     matchInput(query, { submitted: true });
     if (syncUrl) {
       if (searchPage) syncQueryUrl(query);
@@ -964,7 +1142,14 @@
         s.introduced = true;
       });
       $("#intro").close();
-      search(GOAL, { navigate: true });
+      cancelWhisper();
+      if (searchPage) {
+        location.href = "index.html#home";
+        return;
+      }
+      home();
+      $(".search-section").scrollIntoView?.({ block: "start" });
+      $("#search").focus({ preventScroll: true });
     }
     if (form.id === "personal-note-form") {
       e.preventDefault();
@@ -1155,12 +1340,16 @@
         location.hash,
     );
   }
-  if (savedQuery)
+  if (savedQuery) {
     search(savedQuery, {
       record: !store.read().searchHistory.length,
       syncUrl: false,
-      respond: searchPage,
+      respond: false,
     });
+    /* 直接打开结果页时也沿用延迟回应；跨页搜索则由待处理标记接着等待。 */
+    if (searchPage && !readWhisperMarker()) queueWhisper(store.read());
+  }
+  resumeWhisper();
   function navigateToHash(hash) {
     if (searchPage) return;
     if ($("#modal").open) $("#modal").close();

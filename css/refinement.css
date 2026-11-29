@@ -2379,6 +2379,28 @@ body > .utility {
 }
 
 /* 随身袋沿用旧门户的物品目录，不把物品交还混进人员申请。 */
+/* 小鹿回应前的信号干扰：只闪一次，不拦截点击。 */
+.signal-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+  background: #fff;
+  opacity: 0;
+  mix-blend-mode: screen;
+}
+.signal-flash.is-active {
+  animation: signal-flash 320ms ease-out 1 both;
+}
+@keyframes signal-flash {
+  0% { opacity: 0; }
+  12% { opacity: 0.55; }
+  38% { opacity: 0.16; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .signal-flash.is-active { animation: none; opacity: 0; }
+}
 .suggestions > a.suggestion-response { display: block; text-decoration: underline; }
 
 /* 独立结果页：小鹿回复与自动补全分区，不再混在同一列表里。 */
