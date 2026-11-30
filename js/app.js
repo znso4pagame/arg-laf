@@ -428,7 +428,100 @@
     }, remaining);
   }
 
-  let glitchTimer = 0;
+  let glitchTimer = 0,
+    glitchFrame = 0,
+    crtFilter = null,
+    crtShift = null,
+    crtTurbulence = null;
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  function svgNode(name, attrs) {
+    const node = document.createElementNS(SVG_NS, name);
+    for (const key in attrs) node.setAttribute(key, attrs[key]);
+    return node;
+  }
+
+  /* 整页横向分区错位：把画面切进数条区域，用位移滤镜左右错开。 */
+  function crtFilterNode() {
+    if (crtFilter) return crtFilter;
+    const svg = svgNode("svg", {
+      class: "crt-filter",
+      "aria-hidden": "true",
+      width: "0",
+      height: "0",
+      focusable: "false",
+    });
+    svg.style.cssText = "position:absolute;width:0;height:0;overflow:hidden";
+    const filter = svgNode("filter", {
+      id: "crt-split",
+      x: "0",
+      y: "0",
+      width: "100%",
+      height: "100%",
+      "color-interpolation-filters": "sRGB",
+    });
+    const turbulence = svgNode("feTurbulence", {
+      type: "turbulence",
+      baseFrequency: "0.0012 0.018",
+      numOctaves: "1",
+      seed: "3",
+      result: "turb",
+    });
+    const bands = svgNode("feComponentTransfer", { in: "turb", result: "bands" });
+    bands.append(
+      svgNode("feFuncR", {
+        type: "discrete",
+        tableValues: "0 0.2 0.4 0.6 0.8 1",
+      }),
+      svgNode("feFuncG", { type: "linear", slope: "0", intercept: "0.5" }),
+      svgNode("feFuncB", { type: "linear", slope: "0", intercept: "0.5" }),
+      svgNode("feFuncA", { type: "linear", slope: "0", intercept: "1" }),
+    );
+    const shift = svgNode("feDisplacementMap", {
+      in: "SourceGraphic",
+      in2: "bands",
+      scale: "0",
+      xChannelSelector: "R",
+      yChannelSelector: "G",
+    });
+    filter.append(turbulence, bands, shift);
+    svg.append(filter);
+    document.documentElement.append(svg);
+    crtFilter = filter;
+    crtShift = shift;
+    crtTurbulence = turbulence;
+    return filter;
+  }
+
+  /* 分区错位的几个节拍：先切开，再左右错开，最后重新对齐。 */
+  const CRT_STEPS = [
+    [0, 0, 3],
+    [34, 20, 11],
+    [110, 14, 11],
+    [175, 22, 5],
+    [245, 11, 17],
+    [315, 7, 7],
+    [390, 0, 3],
+  ];
+
+  function startCrtShift() {
+    crtFilterNode();
+    window.cancelAnimationFrame?.(glitchFrame);
+    const started = performance.now();
+    let index = 0;
+    const step = (now) => {
+      const elapsed = now - started;
+      while (index + 1 < CRT_STEPS.length && elapsed >= CRT_STEPS[index + 1][0])
+        index += 1;
+      crtShift.setAttribute("scale", String(CRT_STEPS[index][1]));
+      crtTurbulence.setAttribute("seed", String(CRT_STEPS[index][2]));
+      if (elapsed < 560) glitchFrame = window.requestAnimationFrame(step);
+    };
+    if (typeof window.requestAnimationFrame === "function") {
+      glitchFrame = window.requestAnimationFrame(step);
+    }
+  }
 
   function glitchNode() {
     if (!whisperFlash) {
@@ -437,6 +530,7 @@
       whisperFlash.setAttribute("aria-hidden", "true");
       whisperFlash.innerHTML =
         '<span class="glitch-flash"></span>' +
+        '<span class="glitch-scanlines"></span>' +
         '<span class="glitch-noise"></span>' +
         '<i class="glitch-tear tear-1"></i>' +
         '<i class="glitch-tear tear-2"></i>' +
@@ -446,19 +540,31 @@
     return whisperFlash;
   }
 
-  /* 一次性的短促信号中断：闪白、几条横撕与薄雪花，不改变页面颜色。 */
+  /* 一次性的短促信号中断：闪白、分区错位、扫描线与几条撕裂线。 */
   function signalFlash() {
     const node = glitchNode();
+    const root = document.documentElement;
     clearTimeout(glitchTimer);
+    root.classList.remove("is-glitching");
     node.classList.remove("is-active", "is-soft");
+    document.body.style.removeProperty("filter");
     void node.offsetWidth;
     if (motion.reduced()) {
       node.classList.add("is-soft");
       glitchTimer = setTimeout(() => node.classList.remove("is-soft"), 320);
       return;
     }
+    crtFilterNode();
+    root.classList.add("is-glitching");
     node.classList.add("is-active");
-    glitchTimer = setTimeout(() => node.classList.remove("is-active"), 460);
+    document.body.style.filter = "url(#crt-split)";
+    startCrtShift();
+    glitchTimer = setTimeout(() => {
+      window.cancelAnimationFrame?.(glitchFrame);
+      root.classList.remove("is-glitching");
+      node.classList.remove("is-active");
+      document.body.style.removeProperty("filter");
+    }, 600);
   }
 
   /* 本地合成的短促电流声；约半秒，与干扰同时开始，失败时静默跳过。 */
@@ -472,8 +578,17 @@
         try {
           const duration = 0.5;
           const now = ctx.currentTime;
+          const level = motion.reduced() ? 0.1 : 0.3;
           const master = ctx.createGain();
-          master.gain.value = motion.reduced() ? 0.1 : 0.3;
+          /* 两次短促的增益跌落，模拟无线电信号中断。 */
+          master.gain.setValueAtTime(level, now);
+          master.gain.setValueAtTime(level, now + 0.07);
+          master.gain.linearRampToValueAtTime(level * 0.32, now + 0.1);
+          master.gain.setValueAtTime(level, now + 0.14);
+          master.gain.setValueAtTime(level, now + 0.22);
+          master.gain.linearRampToValueAtTime(level * 0.45, now + 0.25);
+          master.gain.setValueAtTime(level * 0.85, now + 0.29);
+          master.gain.linearRampToValueAtTime(0.0001, now + duration);
           const limiter = ctx.createDynamicsCompressor();
           limiter.threshold.value = -16;
           limiter.knee.value = 10;
@@ -536,9 +651,10 @@
           rumble.start(now);
           rumble.stop(now + duration);
 
-          for (let i = 0; i < 5; i++) {
-            const at = now + 0.03 + Math.random() * (duration - 0.12);
-            const length = 0.012 + Math.random() * 0.03;
+          /* 爆裂声与画面错位的几个节拍对齐。 */
+          [0.01, 0.09, 0.17, 0.27, 0.37].forEach((offset, i) => {
+            const at = now + offset + (i ? Math.random() * 0.012 : 0);
+            const length = 0.012 + Math.random() * 0.025;
             const burst = ctx.createBuffer(
               1,
               Math.max(1, Math.floor(ctx.sampleRate * length)),
@@ -554,14 +670,14 @@
             popHigh.type = "highpass";
             popHigh.frequency.value = 900;
             const popGain = ctx.createGain();
-            popGain.gain.setValueAtTime(0.45, at);
+            popGain.gain.setValueAtTime(i ? 0.4 : 0.5, at);
             popGain.gain.exponentialRampToValueAtTime(0.0001, at + length);
             pop.connect(popHigh);
             popHigh.connect(popGain);
             popGain.connect(master);
             pop.start(at);
             pop.stop(at + length);
-          }
+          });
         } catch {}
       };
       if (ctx.state === "suspended") {

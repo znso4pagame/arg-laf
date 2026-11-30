@@ -2428,12 +2428,15 @@ test("小鹿回复在搜索后等待 1.5 秒，并触发一次克制的信号干
   assert.match(a.$("#suggestions").textContent, /小鹿/);
   assert.equal(a.d.querySelectorAll(".signal-glitch.is-active").length, 1);
   assert.equal(a.d.querySelectorAll(".glitch-flash").length, 1);
+  assert.equal(a.d.querySelectorAll(".glitch-scanlines").length, 1);
   assert.equal(a.d.querySelectorAll(".glitch-noise").length, 1);
   assert.equal(a.d.querySelectorAll(".glitch-tear").length, 3);
   assert.equal(a.d.querySelectorAll(".glitch-rgb").length, 0);
+  assert.ok(a.d.querySelector("#crt-split"), "存在整页位移滤镜");
   assert.equal(a.state().clues.filter((c) => c.id.startsWith("xiaolu-")).length, 1);
   a.tick();
   assert.equal(a.d.querySelectorAll(".signal-glitch.is-active").length, 0);
+  assert.equal(a.d.body.getAttribute("style") || "", "");
 });
 
 test("没有小鹿回复的搜索不触发闪烁，也不留下待处理标记", (t) => {

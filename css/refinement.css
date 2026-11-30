@@ -2378,7 +2378,7 @@ body > .utility {
   }
 }
 
-/* 小鹿回应前的 CRT 信号中断：短促、克制，只打断片刻画面。 */
+/* 小鹿回应前的 CRT 信号故障：短暂的分区错位、扫描线与雪花。 */
 .signal-glitch {
   position: fixed;
   inset: 0;
@@ -2402,7 +2402,7 @@ body > .utility {
   opacity: 0;
 }
 .signal-glitch.is-active .glitch-flash {
-  animation: glitch-flash 420ms steps(1, end) 1 both;
+  animation: glitch-flash 550ms steps(1, end) 1 both;
 }
 .signal-glitch.is-soft .glitch-flash {
   background: rgba(228, 240, 255, 0.5);
@@ -2410,14 +2410,34 @@ body > .utility {
 }
 @keyframes glitch-flash {
   0% { opacity: 0; }
-  4% { opacity: 0.88; }
-  12% { opacity: 0.2; }
-  20%, 100% { opacity: 0; }
+  1.6% { opacity: 0.88; }
+  8% { opacity: 0.22; }
+  14%, 100% { opacity: 0; }
 }
 @keyframes glitch-soft {
   0% { opacity: 0; }
   22% { opacity: 1; }
   100% { opacity: 0; }
+}
+.glitch-scanlines {
+  opacity: 0;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(12, 22, 28, 0.18) 0 1px,
+    transparent 1px 3px
+  );
+  background-size: 100% 3px;
+}
+.signal-glitch.is-active .glitch-scanlines {
+  animation: glitch-scanlines 550ms steps(1, end) 1 both;
+}
+@keyframes glitch-scanlines {
+  0%, 6% { opacity: 0; background-position: 0 0; }
+  10% { opacity: 0.5; background-position: 0 3px; }
+  24% { opacity: 0.34; background-position: 0 7px; }
+  40% { opacity: 0.22; background-position: 1px 2px; }
+  52% { opacity: 0.1; background-position: 0 5px; }
+  62%, 100% { opacity: 0; background-position: 0 0; }
 }
 .glitch-noise {
   opacity: 0;
@@ -2426,41 +2446,45 @@ body > .utility {
   background-size: 160px 160px;
 }
 .signal-glitch.is-active .glitch-noise {
-  animation: glitch-noise 420ms steps(1, end) 1 both;
+  animation: glitch-noise 550ms steps(1, end) 1 both;
 }
 @keyframes glitch-noise {
-  0%, 15% { opacity: 0; }
-  20% { opacity: 0.3; }
-  32% { opacity: 0.22; }
-  45% { opacity: 0.16; }
-  55% { opacity: 0.07; }
-  62%, 100% { opacity: 0; }
+  0%, 8% { opacity: 0; }
+  12% { opacity: 0.24; }
+  22% { opacity: 0.2; }
+  36% { opacity: 0.16; }
+  48% { opacity: 0.12; }
+  56% { opacity: 0.06; }
+  64%, 100% { opacity: 0; }
 }
 .glitch-tear {
-  left: -4%;
-  right: -4%;
+  left: 0;
+  right: 0;
   inset-block: auto;
-  height: 3px;
+  height: 2px;
   opacity: 0;
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: brightness(1.22) contrast(1.08);
-  -webkit-backdrop-filter: brightness(1.22) contrast(1.08);
+  background: rgba(10, 18, 24, 0.55);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
 }
-.tear-1 { top: 18%; height: 4%; }
-.tear-2 { top: 47%; height: 2.5%; }
-.tear-3 { top: 74%; height: 3.5%; }
+.tear-1 { top: 27%; height: 2px; }
+.tear-2 { top: 53%; height: 3px; }
+.tear-3 { top: 76%; height: 2px; }
 .signal-glitch.is-active .glitch-tear {
-  animation: glitch-tear 420ms steps(1, end) 1 both;
+  animation: glitch-tear 550ms steps(1, end) 1 both;
 }
-.signal-glitch.is-active .tear-2 { animation-delay: 30ms; }
-.signal-glitch.is-active .tear-3 { animation-delay: 60ms; }
+.signal-glitch.is-active .tear-2 { animation-delay: 40ms; }
+.signal-glitch.is-active .tear-3 { animation-delay: 80ms; }
 @keyframes glitch-tear {
-  0%, 18% { opacity: 0; transform: translateX(0); }
-  22% { opacity: 0.72; transform: translateX(-6px); }
-  34% { opacity: 0.56; transform: translateX(5px); }
-  46% { opacity: 0.38; transform: translateX(-4px); }
-  58% { opacity: 0.18; transform: translateX(2px); }
-  66%, 100% { opacity: 0; transform: translateX(0); }
+  0%, 10% { opacity: 0; transform: translateY(0); }
+  14% { opacity: 0.6; transform: translateY(-2px); }
+  26% { opacity: 0.5; transform: translateY(3px); }
+  38% { opacity: 0.36; transform: translateY(-3px); }
+  50% { opacity: 0.18; transform: translateY(2px); }
+  60%, 100% { opacity: 0; transform: translateY(0); }
+}
+/* 整页横向分区错位由 SVG 位移滤镜完成；这里只锁住横向溢出。 */
+html.is-glitching {
+  overflow-x: hidden;
 }
 @media (prefers-reduced-motion: reduce) {
   .signal-glitch.is-active { opacity: 0; }
