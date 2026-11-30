@@ -2417,7 +2417,7 @@ test("开场点击开始寻找钱包只回到主页，不自动搜索或显示�
   assert.equal(a.d.querySelectorAll(".signal-glitch").length, 0);
 });
 
-test("小鹿回复在搜索后等待 1.5 秒，并触发一次完整的 CRT 干扰", (t) => {
+test("小鹿回复在搜索后等待 1.5 秒，并触发一次克制的信号干扰", (t) => {
   const a = boot(t, "index", memory());
   a.click("#intro-skip");
   a.search("钱包", { settle: false });
@@ -2427,14 +2427,13 @@ test("小鹿回复在搜索后等待 1.5 秒，并触发一次完整的 CRT 干�
   a.flushWhisper();
   assert.match(a.$("#suggestions").textContent, /小鹿/);
   assert.equal(a.d.querySelectorAll(".signal-glitch.is-active").length, 1);
-  assert.equal(a.d.querySelectorAll(".glitch-rgb").length, 2);
-  assert.equal(a.d.querySelectorAll(".glitch-tear").length, 5);
+  assert.equal(a.d.querySelectorAll(".glitch-flash").length, 1);
   assert.equal(a.d.querySelectorAll(".glitch-noise").length, 1);
-  assert.ok(a.d.documentElement.classList.contains("is-glitching"));
+  assert.equal(a.d.querySelectorAll(".glitch-tear").length, 3);
+  assert.equal(a.d.querySelectorAll(".glitch-rgb").length, 0);
   assert.equal(a.state().clues.filter((c) => c.id.startsWith("xiaolu-")).length, 1);
   a.tick();
   assert.equal(a.d.querySelectorAll(".signal-glitch.is-active").length, 0);
-  assert.ok(!a.d.documentElement.classList.contains("is-glitching"));
 });
 
 test("没有小鹿回复的搜索不触发闪烁，也不留下待处理标记", (t) => {
@@ -2498,7 +2497,7 @@ test("减少动态效果时保留回复，只显示轻微提醒", (t) => {
   assert.match(a.$("#suggestions").textContent, /小鹿/);
   assert.equal(a.d.querySelectorAll(".signal-glitch.is-active").length, 0);
   assert.equal(a.d.querySelectorAll(".signal-glitch.is-soft").length, 1);
-  assert.ok(!a.d.documentElement.classList.contains("is-glitching"));
+  assert.equal(a.d.querySelectorAll(".glitch-rgb").length, 0);
 });
 
 test("音频初始化失败时搜索与回复仍然正常", (t) => {

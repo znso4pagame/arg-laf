@@ -437,25 +437,19 @@
       whisperFlash.setAttribute("aria-hidden", "true");
       whisperFlash.innerHTML =
         '<span class="glitch-flash"></span>' +
-        '<span class="glitch-rgb glitch-rgb-a"></span>' +
-        '<span class="glitch-rgb glitch-rgb-b"></span>' +
         '<span class="glitch-noise"></span>' +
         '<i class="glitch-tear tear-1"></i>' +
         '<i class="glitch-tear tear-2"></i>' +
-        '<i class="glitch-tear tear-3"></i>' +
-        '<i class="glitch-tear tear-4"></i>' +
-        '<i class="glitch-tear tear-5"></i>';
+        '<i class="glitch-tear tear-3"></i>';
     }
     if (!whisperFlash.isConnected) document.documentElement.append(whisperFlash);
     return whisperFlash;
   }
 
-  /* 一次性的 CRT 信号干扰：闪白、RGB 分离、横撕、雪花与整体抖动。 */
+  /* 一次性的短促信号中断：闪白、几条横撕与薄雪花，不改变页面颜色。 */
   function signalFlash() {
     const node = glitchNode();
-    const root = document.documentElement;
     clearTimeout(glitchTimer);
-    root.classList.remove("is-glitching");
     node.classList.remove("is-active", "is-soft");
     void node.offsetWidth;
     if (motion.reduced()) {
@@ -463,15 +457,11 @@
       glitchTimer = setTimeout(() => node.classList.remove("is-soft"), 320);
       return;
     }
-    root.classList.add("is-glitching");
     node.classList.add("is-active");
-    glitchTimer = setTimeout(() => {
-      root.classList.remove("is-glitching");
-      node.classList.remove("is-active");
-    }, 920);
+    glitchTimer = setTimeout(() => node.classList.remove("is-active"), 460);
   }
 
-  /* 本地合成的多层电流声；不支持 Web Audio 或被浏览器拦截时静默跳过。 */
+  /* 本地合成的短促电流声；约半秒，与干扰同时开始，失败时静默跳过。 */
   function signalStatic() {
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -480,10 +470,10 @@
       const ctx = staticAudio;
       const play = () => {
         try {
-          const duration = 0.85;
+          const duration = 0.5;
           const now = ctx.currentTime;
           const master = ctx.createGain();
-          master.gain.value = motion.reduced() ? 0.12 : 0.3;
+          master.gain.value = motion.reduced() ? 0.1 : 0.3;
           const limiter = ctx.createDynamicsCompressor();
           limiter.threshold.value = -16;
           limiter.knee.value = 10;
@@ -502,43 +492,43 @@
           let last = 0;
           for (let i = 0; i < data.length; i++) {
             const white = Math.random() * 2 - 1;
-            last = last * 0.6 + white * 0.4;
-            const spike = Math.random() < 0.006 ? 1.7 : 0.72;
-            data[i] = (white * 0.55 + last * 0.45) * spike;
+            last = last * 0.62 + white * 0.38;
+            const spike = Math.random() < 0.008 ? 1.6 : 0.7;
+            data[i] = (white * 0.52 + last * 0.48) * spike;
           }
           const source = ctx.createBufferSource();
           source.buffer = noise;
           const band = ctx.createBiquadFilter();
           band.type = "bandpass";
-          band.Q.value = 0.7;
-          band.frequency.setValueAtTime(480, now);
-          band.frequency.exponentialRampToValueAtTime(3200, now + 0.42);
-          band.frequency.exponentialRampToValueAtTime(880, now + duration);
-          const high = ctx.createBiquadFilter();
-          high.type = "highpass";
-          high.frequency.value = 220;
+          band.Q.value = 0.8;
+          band.frequency.setValueAtTime(420, now);
+          band.frequency.exponentialRampToValueAtTime(1900, now + 0.2);
+          band.frequency.exponentialRampToValueAtTime(640, now + duration);
+          const top = ctx.createBiquadFilter();
+          top.type = "lowpass";
+          top.frequency.value = 4800;
           const noiseGain = ctx.createGain();
           noiseGain.gain.setValueAtTime(0.0001, now);
-          noiseGain.gain.exponentialRampToValueAtTime(1, now + 0.03);
-          noiseGain.gain.setValueAtTime(1, now + duration * 0.45);
+          noiseGain.gain.exponentialRampToValueAtTime(1, now + 0.025);
+          noiseGain.gain.setValueAtTime(1, now + duration * 0.35);
           noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
           source.connect(band);
-          band.connect(high);
-          high.connect(noiseGain);
+          band.connect(top);
+          top.connect(noiseGain);
           noiseGain.connect(master);
           source.start(now);
           source.stop(now + duration);
 
           const rumble = ctx.createOscillator();
           rumble.type = "sawtooth";
-          rumble.frequency.setValueAtTime(64, now);
-          rumble.frequency.linearRampToValueAtTime(46, now + duration);
+          rumble.frequency.setValueAtTime(58, now);
+          rumble.frequency.linearRampToValueAtTime(42, now + duration);
           const low = ctx.createBiquadFilter();
           low.type = "lowpass";
-          low.frequency.value = 180;
+          low.frequency.value = 150;
           const rumbleGain = ctx.createGain();
           rumbleGain.gain.setValueAtTime(0.0001, now);
-          rumbleGain.gain.exponentialRampToValueAtTime(0.14, now + 0.08);
+          rumbleGain.gain.exponentialRampToValueAtTime(0.13, now + 0.06);
           rumbleGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
           rumble.connect(low);
           low.connect(rumbleGain);
@@ -546,23 +536,9 @@
           rumble.start(now);
           rumble.stop(now + duration);
 
-          const whine = ctx.createOscillator();
-          whine.type = "square";
-          whine.frequency.setValueAtTime(4200, now);
-          whine.frequency.linearRampToValueAtTime(6100, now + 0.28);
-          whine.frequency.linearRampToValueAtTime(3800, now + duration);
-          const whineGain = ctx.createGain();
-          whineGain.gain.setValueAtTime(0.0001, now);
-          whineGain.gain.exponentialRampToValueAtTime(0.035, now + 0.1);
-          whineGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-          whine.connect(whineGain);
-          whineGain.connect(master);
-          whine.start(now);
-          whine.stop(now + duration);
-
-          for (let i = 0; i < 7; i++) {
-            const at = now + 0.05 + Math.random() * (duration - 0.18);
-            const length = 0.015 + Math.random() * 0.04;
+          for (let i = 0; i < 5; i++) {
+            const at = now + 0.03 + Math.random() * (duration - 0.12);
+            const length = 0.012 + Math.random() * 0.03;
             const burst = ctx.createBuffer(
               1,
               Math.max(1, Math.floor(ctx.sampleRate * length)),
@@ -576,9 +552,9 @@
             pop.buffer = burst;
             const popHigh = ctx.createBiquadFilter();
             popHigh.type = "highpass";
-            popHigh.frequency.value = 1200;
+            popHigh.frequency.value = 900;
             const popGain = ctx.createGain();
-            popGain.gain.setValueAtTime(0.5, at);
+            popGain.gain.setValueAtTime(0.45, at);
             popGain.gain.exponentialRampToValueAtTime(0.0001, at + length);
             pop.connect(popHigh);
             popHigh.connect(popGain);
