@@ -101,48 +101,6 @@ h2 {
   letter-spacing: 1px;
 }
 
-.legacy-table-wrap {
-  overflow-x: auto;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-
-caption {
-  padding-bottom: 4px;
-  color: #6b6553;
-  font-size: 11px;
-  text-align: left;
-}
-
-th,
-td {
-  padding: 5px 8px;
-  border: 1px solid #b8b19b;
-  text-align: left;
-  vertical-align: top;
-}
-
-th {
-  background: #dcd7c3;
-  color: #3c3a2e;
-  font-weight: bold;
-  white-space: nowrap;
-}
-
-ul {
-  margin: 0;
-  padding-left: 22px;
-  list-style: square;
-}
-
-li {
-  margin: 3px 0;
-}
-
 .legacy-search form {
   display: flex;
   flex-wrap: wrap;
@@ -199,6 +157,11 @@ li {
 
 .legacy-contact dd {
   margin: 0;
+}
+
+.legacy-contact dd span {
+  display: block;
+  overflow-wrap: anywhere;
 }
 
 footer {
