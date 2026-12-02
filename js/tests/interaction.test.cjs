@@ -345,7 +345,6 @@ test("相机、证件套与票根各自保留同源入口，普通登记可保�
       "danny.html#journal",
     );
     assert.equal(a.$(".source-details a").target, "_blank");
-    a.click('[data-save-record="' + id + '"]');
     a.click("#close-modal");
   }
   assert.equal(a.state().clues.filter((c) => c.id.startsWith("public-")).length, 3);
@@ -415,7 +414,7 @@ test("旧会话不会绕过新版登录；旧线索与笔记保留", (t) => {
     store = makeStore(local);
   store.mark("staff");
   store.collect(data.files.badge);
-  store.addNote("旧笔记", "保留");
+  store.update((x) => x.notes.push({ id: "note-old", title: "旧笔记", body: "保留" }));
   session.setItem("harrow-session", "danny");
   const a = boot(t, "danny", local, session, "#work");
   assert.equal(a.$("[data-read=night]"), null);
@@ -556,11 +555,13 @@ test("存储写入被拒后继续使用内存；重复取得不覆盖个人备�
   const storage = memory(),
     store = makeStore(storage);
   store.collect(data.files.badge);
-  store.annotate("badge", "推测");
+  store.update((x) => {
+    x.clues[0].note = "推测";
+    x.clues[0].starred = true;
+  });
   storage.setItem = () => {
     throw Error("quota");
   };
-  store.star("badge");
   store.collect(data.files.badge);
   assert.equal(store.read().clues[0].note, "推测");
   assert.equal(store.read().clues[0].starred, true);
@@ -623,7 +624,6 @@ test("本机登记也可按描述检索和保存，来源不会伪装成公开�
   a.search("猫咪");
   a.click("[data-item]");
   assert.match(a.$(".source-details").textContent, /本机演示/);
-  a.click("[data-save-record]");
   a.click("#close-modal");
   assert.match(a.state().clues.find((c) => c.title.includes("绿色水杯")).source, /本机/);
 });
@@ -812,7 +812,6 @@ test("查档来由、当前目标和来源衔接明确，开场不直接给出 D
   assert.equal(a.$("#search").value, "旧馆站");
   assert.ok(a.$('[data-item="0810"]'));
   a.click('[data-item="0816"]');
-  a.click('[data-save-record="0816"]');
   assert.match(a.$("#journey-guide").textContent, /追查登记的移交来源/);
   assert.equal(a.$('#journey-guide a[href^="danny"]'), null);
 });
@@ -989,7 +988,7 @@ test("其他窗口保存笔记不清空登录输入，口令不进入存档", (t
   a.set("[name=account]", "danny.late");
   a.set("[name=password]", "正在输入的口令");
   const form = a.$("#login-form");
-  makeStore(local).addNote("其他窗口", "新备注");
+  makeStore(local).update((x) => x.notes.push({ id: "note-other-1", title: "其他窗口", body: "新备注" }));
   a.w.dispatchEvent(
     new a.w.StorageEvent("storage", { key: a.w.ZHAOHUI_JOURNEY.key }),
   );
@@ -1005,7 +1004,7 @@ test("跨窗口进度刷新保留未提交姓名，清空输入和重新开始�
   const a = boot(t, "index", local);
   a.click("#intro-skip");
   a.set("#claim-form [name=name]", "尚未提交的名字");
-  store.addNote("其他窗口", "新材料");
+  store.update((x) => x.notes.push({ id: "note-other-2", title: "其他窗口", body: "新材料" }));
   a.w.dispatchEvent(new a.w.StorageEvent("storage", { key: store.key }));
   assert.equal(a.$("#claim-form [name=name]").value, "尚未提交的名字");
   assert.equal(a.state().name, "");
@@ -1154,7 +1153,7 @@ test("其他窗口更新不擅自提交正在编辑的主站搜索词", (t) => {
   a.click("#intro-skip");
   a.search("钱包");
   a.set("#search", "还未提交的耳机");
-  makeStore(local).addNote("其他窗口", "更新");
+  makeStore(local).update((x) => x.notes.push({ id: "note-other-3", title: "其他窗口", body: "更新" }));
   a.w.dispatchEvent(
     new a.w.StorageEvent("storage", { key: a.w.ZHAOHUI_JOURNEY.key }),
   );
@@ -1170,7 +1169,7 @@ test("主站注销可取消，确认后清除本轮全部记录并回到初始�
   store.mark("staff");
   store.mark("verified");
   store.collect(data.files.truth);
-  store.addNote("要删除的笔记", "内容");
+  store.update((x) => x.notes.push({ id: "note-delete", title: "要删除的笔记", body: "内容" }));
   store.update((s) => {
     s.goal = "旧失物";
     s.name = "旧名字";
@@ -1329,9 +1328,7 @@ test("注销会清除打开的提示与临时通知，开场目标固定为钱�
   a.click("#hint-toggle");
   a.search("钱包");
   a.click('[data-item="0816"]');
-  a.click('[data-save-record="0816"]');
   a.click("#close-modal");
-  assert.equal(a.$("#toast").hidden, false);
   a.click("[data-reset-game]");
   a.click("#confirm-reset");
   assert.equal(a.$("#hint-content").hidden, true);
@@ -1484,7 +1481,7 @@ test("注销后可完整重玩：开场、登录、两条调查线、核验与�
     store = makeStore(local);
   store.mark("staff");
   store.finish("claimed", "上一轮");
-  store.addNote("上一轮笔记", "不应留下");
+  store.update((x) => x.notes.push({ id: "note-old-run", title: "上一轮笔记", body: "不应留下" }));
   const main = boot(t, "index", local, session);
   main.click("[data-reset-game]");
   main.click("#confirm-reset");
@@ -1623,7 +1620,7 @@ test("其他窗口的普通更新不会重播列表入场，页面离开会清�
   a.click("#intro-skip");
   a.search("钱包");
   const count = a.effects.length;
-  makeStore(local).addNote("旁页", "更新");
+  makeStore(local).update((x) => x.notes.push({ id: "note-side", title: "旁页", body: "更新" }));
   a.w.dispatchEvent(
     new a.w.StorageEvent("storage", { key: a.w.ZHAOHUI_JOURNEY.key }),
   );
@@ -1963,7 +1960,7 @@ test("成就：主站搜索、转录说明、旧网页和收藏接线在真实�
   a.click(".source-details [data-source]");
   assert.ok(a.w.AchievementSystem.isUnlocked("old-archive"));
   a.$("#modal").close();
-  a.click('[data-save-record="0810"]');
+  a.click('[data-item="0810"]');
   assert.ok(a.w.AchievementSystem.isUnlocked("collector"));
 });
 

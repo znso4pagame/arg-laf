@@ -587,11 +587,6 @@ body > .utility {
 .entry-prose p:last-child {
   margin-bottom: 26px;
 }
-.save-note {
-  color: #a2ad98;
-  font-size: 9px;
-  padding-top: 14px;
-}
 .record-fields {
   border-top: 1px dotted #d0d8c6;
   border-bottom: 1px dotted #d0d8c6;
@@ -1322,10 +1317,6 @@ body > .utility {
 .entry-date,
 .read-marker,
 .reading-head,
-.save-note {
-  font-size: 11px;
-  line-height: 1.8;
-}
 .record-fields {
   font-size: 13px;
   grid-template-columns: minmax(80px, 120px) minmax(0, 1fr);

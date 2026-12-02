@@ -207,32 +207,6 @@
       if (!state.flags.includes(flag)) state.flags.push(flag);
     });
   }
-  function annotate(id, note) {
-    return update((state) => {
-      const entry = state.clues.find((x) => x.id === id);
-      if (entry) entry.note = text(note, 2000);
-    });
-  }
-  function star(id) {
-    return update((state) => {
-      const entry = state.clues.find((x) => x.id === id);
-      if (entry) entry.starred = !entry.starred;
-    });
-  }
-  function addNote(title, body) {
-    return update((state) => {
-      if (state.notes.length < 50)
-        state.notes.push({
-          id:
-            "note-" +
-            Date.now().toString(36) +
-            "-" +
-            Math.random().toString(36).slice(2, 6),
-          title: text(title, 80) || "个人推测",
-          body: text(body, 3000),
-        });
-    });
-  }
   function finish(ending, name = "", expectedRun) {
     return update((state) => {
       if (state.ending || (expectedRun && state.runToken !== expectedRun))
@@ -269,9 +243,6 @@
     update,
     collect,
     mark,
-    annotate,
-    star,
-    addNote,
     finish,
     reset,
     normalize,

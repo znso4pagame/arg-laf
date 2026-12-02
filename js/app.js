@@ -847,6 +847,27 @@
       !!s.ending;
     panel.innerHTML = `<h2>特殊人员认领申请</h2><p>员工站附件关联到客服 0001 的人员认领。这不是你失物的领取单。${s.flags.includes("verified") ? "你已经完成归档关系核验。" : "资料尚未全部核对，可以继续调查后再决定。"}</p><a href="danny.html#archive">回归档室核对材料 &gt;&gt;</a><form id="claim-form" class="claim-form"><label>认领对象<input value="小鹿 / 客服 0001" readonly></label><label>认领人姓名<input name="name" value="${esc(claimDraft)}" required maxlength="30" autocomplete="off"></label><label class="claim-terms">认领人承担该对象在系统中遗留的全部责任、义务与岗位职责。提交前将再次核对。</label><button class="record-action" type="submit">核对并准备签署</button><button class="text-link" type="button" id="leave">放弃本次认领</button></form>`;
   }
+  /* 打开登记详情即记入已收集材料，进度与成就随之推进，无需额外操作。 */
+  function collectRecord(item) {
+    store.collect({
+      id: "public-" + item.id,
+      title: item.name + " / " + item.id,
+      kind: "record",
+      source: item.id.startsWith("local-")
+        ? "找回网 · 本机登记"
+        : "找回网 · 公开登记",
+      summary: item.description,
+      fields: [
+        ["编号", item.id],
+        ["地点", item.place],
+      ],
+      body: [item.description],
+      url: item.archive ? "danny.html#journal" : "index.html#search",
+    });
+    updateChrome();
+    // achievement: collector
+    unlockAchievement("collector");
+  }
   function review(ending, name = "") {
     pendingChoice = { ending, name, runToken: store.read().runToken };
     modal(
@@ -946,8 +967,9 @@
             .map((q) => `<button data-search="${esc(q)}">${esc(q)}</button>`)
             .join(
               "",
-            )}</div><button data-save-record="${esc(item.id)}" class="text-link">保存这份登记</button>`,
+            )}</div>`,
         );
+        collectRecord(item);
         const transcript = $("#modal-body .source-details");
         transcript?.addEventListener("toggle", () => {
           if (!transcript.open) return;
@@ -956,37 +978,13 @@
         });
       }
     }
-    if (b.dataset.source || b.dataset.saveRecord) {
-      const id = b.dataset.source || b.dataset.saveRecord;
+    if (b.dataset.source) {
       const item = [...store.read().registrations, ...data.items].find(
-        (x) => x.id === id,
+        (x) => x.id === b.dataset.source,
       );
-      if (item) {
-        store.collect({
-          id: "public-" + id,
-          title: item.name + " / " + id,
-          kind: "record",
-          source: item.id.startsWith("local-")
-            ? "找回网 · 本机登记"
-            : "找回网 · 公开登记",
-          summary: item.description,
-          fields: [
-            ["编号", id],
-            ["地点", item.place],
-          ],
-          body: [item.description],
-          url: item.archive ? "danny.html#journal" : "index.html#search",
-        });
-        updateChrome();
-        if (b.dataset.source && item.archive) {
-          // achievement: old-archive
-          unlockAchievement("old-archive");
-        }
-        if (b.dataset.saveRecord) {
-          // achievement: collector
-          unlockAchievement("collector");
-          toast("登记已保存。");
-        }
+      if (item?.archive) {
+        // achievement: old-archive
+        unlockAchievement("old-archive");
       }
     }
     if (b.id === "close-modal" || b.id === "cancel-choice") {

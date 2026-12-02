@@ -268,7 +268,7 @@
         staffSession: staff(),
         reading: true,
       });
-      status("已保存：" + f.title);
+      status("已记入查阅：" + f.title);
       if (focus) {
         if (turning) motion.flip(pane.querySelector(".image-viewport"));
         else motion.enter(pane);
