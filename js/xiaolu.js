@@ -15,6 +15,7 @@
     trust: ["我真的在这里。", "你可以先查，不用先相信我。", "姓名栏先空着。"],
     property: ["我还在查，别急。", "这里只能按旧登记找。", "你先看看来源，我等你回来。"],
     place: ["旧馆站的登记不止一条。", "有些附件是从旧网页转来的。", "那些页面很久没动过了。"],
+    legacy: ["旧站没有拆。只是不再更新。", "万物寻回站。以前叫这个名字。", "地址还是同一个，把站名换成旧站的拼音。"],
     danny: ["这个名字很久没出现了。", "他以前也回来问过我。", "他的网页还在。"],
     returned: ["你回来了。", "他在网页里写了很多事吗？", "我看不到那边，你查完再回来。"],
     photo: ["你在看他留下的照片？", "我记得那天有人开过门。", "后来这里又安静了。"],
@@ -50,6 +51,7 @@
       else if (has("trace") && /照片|相片|背面|开门/.test(q)) context = "photo";
       else if (has("trace") && /旧网页|个人网页|我回来了|他的网页/.test(q)) context = "returned";
       else if (/旧馆|harrow|哈罗/.test(q)) context = "place";
+      else if (/万物|旧站|旧平台|wanwu|停用/.test(q)) context = "legacy";
       else if (/我的东西|我的失物|找到了吗|找到没有|审核/.test(q)) context = "property";
       else if (/^(你好|谢谢|在吗)$/.test(q)) context = familiar ? "help" : "reception";
       else if (itemMatch || q === fold(state.goal)) context = familiar ? "property" : "reception";

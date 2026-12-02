@@ -425,16 +425,17 @@
         title: "旧链接还在",
         kind: "record",
         source: "Danny 的个人网页 / 留言簿",
-        summary: "站名换过两次，bluecoat 是个人站昵称。以前的留言暂不搬走。",
+        summary:
+          "站名换过两次，上一版叫万物寻回站。bluecoat 是个人站昵称。以前的留言暂不搬走。",
         body: [
-          "站名换过两次，bluecoat 是个人站昵称。以前的留言暂不搬走。",
+          "站名换过两次，上一版叫万物寻回站。bluecoat 是个人站昵称。以前的留言暂不搬走。",
           "随记归随记，工作相关的东西放工作匣。留言簿已经关闭新留言。",
         ],
         url: "danny.html#guestbook",
         tab: "guestbook",
         access: "guest",
         date: "2019-10-28",
-        keywords: ["bluecoat", "昵称"],
+        keywords: ["bluecoat", "昵称", "万物寻回站", "旧站"],
       },
       "door-front": {
         id: "door-front",

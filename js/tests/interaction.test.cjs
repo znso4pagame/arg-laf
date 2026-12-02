@@ -580,32 +580,70 @@ test("口令、差异、证据算法拒绝相近错误答案", () => {
   assert.equal(ops.checkDifferences(["state", "department", "name"]), false);
   assert.equal(ops.checkChain("Danny", "Q-17", "岗位职责"), false);
 });
-test("打包产物包含每个页面与全部本地依赖，源码无需构建即可加载", (t) => {
+test("打包产物包含两个站点、每个页面与全部本地依赖", (t) => {
   const { buildSite } = require("../build-pages.cjs");
   const out = fs.mkdtempSync(path.join(os.tmpdir(), "arg-pages-"));
   t.after(() => fs.rmSync(out, { recursive: true, force: true }));
   const manifest = buildSite(out);
   assert.ok(manifest["js/danny.js"]);
-  for (const base of [root, out])
-    for (const page of fs
-      .readdirSync(path.join(base, "html"))
-      .filter((x) => x.endsWith(".html"))) {
-      const dom = new JSDOM(
-        fs.readFileSync(path.join(base, "html", page), "utf8"),
+  const checkRefs = (base, pagePath, label) => {
+    const dom = new JSDOM(fs.readFileSync(pagePath, "utf8"));
+    for (const node of dom.window.document.querySelectorAll(
+      "[src],a[href],link[href]",
+    )) {
+      const ref = node.getAttribute("src") || node.getAttribute("href");
+      if (!ref || ref.startsWith("#") || /^(https?:|mailto:)/.test(ref))
+        continue;
+      assert.ok(
+        fs.existsSync(path.resolve(base, ref.split(/[?#]/)[0])),
+        label + " -> " + ref,
       );
-      for (const node of dom.window.document.querySelectorAll(
-        "[src],a[href],link[href]",
-      )) {
-        const ref = node.getAttribute("src") || node.getAttribute("href");
-        if (!ref || ref.startsWith("#") || /^(https?:|mailto:)/.test(ref))
-          continue;
-        assert.ok(
-          fs.existsSync(path.resolve(base, "html", ref.split(/[?#]/)[0])),
-          page + " -> " + ref,
-        );
-      }
-      dom.window.close();
     }
+    dom.window.close();
+  };
+  const pages = fs
+    .readdirSync(path.join(root, "html"))
+    .filter((x) => x.endsWith(".html"));
+  for (const page of pages)
+    checkRefs(
+      path.join(root, "html"),
+      path.join(root, "html", page),
+      "源码 " + page,
+    );
+  for (const page of pages.filter((x) => x !== "wanwuxunhuizhan.html"))
+    checkRefs(
+      path.join(out, "zhaohuiwang"),
+      path.join(out, "zhaohuiwang", page),
+      "找回网 " + page,
+    );
+  checkRefs(
+    path.join(out, "wanwuxunhuizhan"),
+    path.join(out, "wanwuxunhuizhan", "index.html"),
+    "万物寻回站",
+  );
+  for (const page of pages.filter((x) => x !== "wanwuxunhuizhan.html"))
+    checkRefs(
+      path.join(out, "html"),
+      path.join(out, "html", page),
+      "旧地址 " + page,
+    );
+  checkRefs(path.join(out), path.join(out, "index.html"), "站点根入口");
+  assert.match(
+    fs.readFileSync(path.join(out, "index.html"), "utf8"),
+    /url=zhaohuiwang\//,
+  );
+  assert.match(
+    fs.readFileSync(path.join(out, "html", "danny.html"), "utf8"),
+    /\.\.\/zhaohuiwang\/danny\.html/,
+  );
+  for (const page of pages.filter((x) => x !== "wanwuxunhuizhan.html"))
+    assert.ok(
+      !fs
+        .readFileSync(path.join(out, "zhaohuiwang", page), "utf8")
+        .includes("wanwuxunhuizhan"),
+      page + " 不应链接旧站",
+    );
+  assert.ok(!fs.existsSync(path.join(out, "zhaohuiwang/wanwuxunhuizhan.html")));
   assert.ok(!fs.existsSync(path.join(out, "js/tests")));
   assert.ok(!fs.existsSync(path.join(out, "ARG storyline.docx")));
 });
@@ -2366,4 +2404,21 @@ test("主导航只包含现有入口", (t) => {
     Array.from(a.d.querySelectorAll(".nav"), (b) => b.textContent.trim().replace(/\s*↗$/, "")),
     ["首页", "失物大厅", "拾物登记", "认领须知", "注销"],
   );
+});
+
+test("小鹿提示旧站名与地址规律，但不写出旧站地址", () => {
+  const xiaolu = require("../xiaolu.js");
+  const state = { ending: "", clues: [], flags: [] };
+  const lines = [];
+  for (let i = 0; i < 3; i++) {
+    const reply = xiaolu.next(i === 0 ? "万物寻回站" : lines[i - 1], state);
+    assert.ok(reply, "第 " + (i + 1) + " 句");
+    assert.equal(reply.context, "legacy");
+    state.clues.push({ id: reply.id, title: "", summary: "" });
+    lines.push(reply.text);
+  }
+  assert.match(lines[0], /旧站/);
+  assert.match(lines[1], /万物寻回站/);
+  assert.match(lines[2], /拼音/);
+  assert.ok(!lines.join("").includes("wanwuxunhuizhan"));
 });

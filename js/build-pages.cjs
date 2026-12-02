@@ -5,6 +5,25 @@ const crypto = require("node:crypto");
 const root = path.resolve(__dirname, "..");
 const hash = (bytes) =>
   crypto.createHash("sha256").update(bytes).digest("hex").slice(0, 12);
+const legacyPage = "wanwuxunhuizhan.html";
+
+/* 旧地址的兼容跳转：保留查询串与锚点，无脚本时仍能通过 meta 刷新进入。 */
+function redirectPage(target) {
+  return `<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta http-equiv="refresh" content="0;url=${target}" />
+    <title>找回网</title>
+  </head>
+  <body>
+    <p><a href="${target}">继续前往找回网</a></p>
+    <script>location.replace(${JSON.stringify(target)} + location.search + location.hash);</script>
+  </body>
+</html>
+`;
+}
 
 function buildSite(destination = path.join(root, "_site")) {
   const out = path.resolve(destination);
@@ -18,12 +37,19 @@ function buildSite(destination = path.join(root, "_site")) {
   )
     throw new Error("不能把构建输出写入源码目录");
   fs.rmSync(out, { recursive: true, force: true });
-  for (const dir of ["html", "css", "js", "assets"])
+  for (const dir of [
+    "html",
+    "zhaohuiwang",
+    "wanwuxunhuizhan",
+    "css",
+    "js",
+    "assets",
+  ])
     fs.mkdirSync(path.join(out, dir), { recursive: true });
   const assets = [
     ...fs
       .readdirSync(path.join(root, "css"))
-      .filter((x) => x.endsWith(".css"))
+      .filter((x) => x.endsWith(".css") && x !== "wanwuxunhuizhan.css")
       .map((x) => `css/${x}`),
     "js/app.js",
     "js/xiaolu.js",
@@ -85,13 +111,14 @@ function buildSite(destination = path.join(root, "_site")) {
       images.map((x) => fs.readFileSync(path.join(root, "assets", x))).join("") +
       achievementIcons
         .map((x) => fs.readFileSync(path.join(root, x)))
-        .join(""),
+        .join("") +
+      fs.readFileSync(path.join(root, "css", "wanwuxunhuizhan.css")),
   );
-  for (const file of fs
+  const pageFiles = fs
     .readdirSync(path.join(root, "html"))
-    .filter((x) => x.endsWith(".html"))) {
-    const html = fs
-      .readFileSync(path.join(root, "html", file), "utf8")
+    .filter((x) => x.endsWith(".html"));
+  const versionHtml = (html) =>
+    html
       .replace(
         /\b(href|src)="\.\.\/(css|js)\/([^"?#]+)"/g,
         (match, attr, dir, name) => {
@@ -99,8 +126,7 @@ function buildSite(destination = path.join(root, "_site")) {
           if (!asset) throw new Error("未打包的资源：" + match);
           return `${attr}="../${asset}"`;
         },
-      );
-    const versioned = html
+      )
       .replace(
         "</head>",
         `  <meta name="site-revision" content="${revision}">\n</head>`,
@@ -110,12 +136,37 @@ function buildSite(destination = path.join(root, "_site")) {
         /href="index\.html#search"/g,
         `href="index.html?rev=${revision}#search"`,
       );
-    fs.writeFileSync(path.join(out, "html", file), versioned);
+  // 新版找回网的正式地址是 /zhaohuiwang/，页面本身位于该目录下。
+  for (const file of pageFiles.filter((x) => x !== legacyPage)) {
+    const versioned = versionHtml(
+      fs.readFileSync(path.join(root, "html", file), "utf8"),
+    );
+    fs.writeFileSync(path.join(out, "zhaohuiwang", file), versioned);
+    // 旧地址 /html/*.html 继续可访问，跳转到对应页面。
+    const target =
+      file === "index.html" ? "../zhaohuiwang/" : `../zhaohuiwang/${file}`;
+    fs.writeFileSync(path.join(out, "html", file), redirectPage(target));
   }
-  const entry = fs
-    .readFileSync(path.join(root, "index.html"), "utf8")
-    .replace(/html\/index\.html/g, `html/index.html?rev=${revision}`);
-  fs.writeFileSync(path.join(out, "index.html"), entry);
+  // 旧版万物寻回站：独立页面与样式，地址为 /wanwuxunhuizhan/。
+  fs.writeFileSync(
+    path.join(out, "wanwuxunhuizhan", "index.html"),
+    fs
+      .readFileSync(path.join(root, "html", legacyPage), "utf8")
+      .replace(
+        'href="../css/wanwuxunhuizhan.css"',
+        'href="legacy.css"',
+      )
+      .replace(
+        "</head>",
+        `  <meta name="site-revision" content="${revision}">\n</head>`,
+      ),
+  );
+  fs.copyFileSync(
+    path.join(root, "css", "wanwuxunhuizhan.css"),
+    path.join(out, "wanwuxunhuizhan", "legacy.css"),
+  );
+  // 站点根入口保留，跳转到新版找回网。
+  fs.writeFileSync(path.join(out, "index.html"), redirectPage("zhaohuiwang/"));
   fs.writeFileSync(path.join(out, ".nojekyll"), "");
   return manifest;
 }

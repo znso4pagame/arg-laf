@@ -2,7 +2,20 @@
 
 静态网页 ARG。主站是 00 年代失物门户，Danny 的个人站是带游客区和员工镜像的旧网页。HTML、CSS、JavaScript 分别位于 `html/`、`css/`、`js/`，精确图文线索位于 `assets/`。双击根目录 `index.html` 可打开；完整跨页存档建议通过同一 HTTP 源访问。
 
-在线地址：https://znso4pagame.github.io/arg-laf/
+在线地址：
+- 找回网：https://znso4pagame.github.io/arg-laf/zhaohuiwang/
+- 万物寻回站（旧版，已停用）：https://znso4pagame.github.io/arg-laf/wanwuxunhuizhan/
+
+## 站点地址
+
+两个站点使用同一个 GitHub Pages 项目，部署基路径 `/arg-laf/` 保持不变：
+
+- `/zhaohuiwang/`：找回网，当前主站的正式入口。
+- `/wanwuxunhuizhan/`：万物寻回站，旧版只读存档，页面标明已停止服务、数据已移交。
+
+新版主站不在导航、检索建议或按钮中链接旧站。玩家在 Danny 留言簿读到旧站名后，可通过小鹿的搜索回应得知地址规律，并手动把地址里的 `zhaohuiwang` 换成 `wanwuxunhuizhan`。旧站直接打开即可阅读，不依赖登录、成就或存档。
+
+构建时 `html/` 下的页面输出到 `_site/zhaohuiwang/`，`html/wanwuxunhuizhan.html` 与旧站样式输出到 `_site/wanwuxunhuizhan/`。`_site/index.html` 与 `_site/html/*.html` 保留为跳转入口，沿用原有链接。CSS、JavaScript 与图片仍使用相对路径，直接访问和刷新都不需要额外的服务器规则。
 
 ## 本次结构
 
@@ -96,6 +109,6 @@ npm test
 npm run build
 ```
 
-DOM 测试覆盖时间校订与错误日期排除、阅读深链接、历史导航、图像缩放、多入口搜索、来源折叠、游客与员工范围、旧会话、错误干扰答案、同站完整调查、照片翻面、原件选择、终局和构建依赖；另测纯匹配算法与存储降级。DOM 检查不代替真实浏览器的视觉与兼容性验证。
+DOM 测试覆盖时间校订与错误日期排除、阅读深链接、历史导航、图像缩放、多入口搜索、来源折叠、游客与员工范围、旧会话、错误干扰答案、同站完整调查、照片翻面、原件选择、终局和两个站点的构建入口；另测纯匹配算法与存储降级。DOM 检查不代替真实浏览器的视觉与兼容性验证。
 
-推送 main 后 GitHub Actions 自动测试、构建和发布 Pages，输出为 `_site/`，JS/CSS 使用内容指纹。
+推送 main 后 GitHub Actions 自动测试、构建和发布 Pages，输出为 `_site/`；新版位于 `zhaohuiwang/`，旧版位于 `wanwuxunhuizhan/`，JS/CSS 使用内容指纹。
