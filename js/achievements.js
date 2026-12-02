@@ -34,7 +34,7 @@
     "final-sign": { title: "终局签署", how: "确认“终局签署”", icon: "✍️" },
     "final-abandon": { title: "放弃", how: "确认“放弃”终局", icon: "🚪" },
     "clue-assist": { title: "线索辅助", how: "开启“线索辅助”功能", icon: "💡" },
-    collector: { title: "材料收藏家", how: "将材料保存到“我的”页面", icon: "📌" },
+    collector: { title: "材料收藏家", how: "保存一份公开登记", icon: "📌" },
   };
 
   let unlocked = load();

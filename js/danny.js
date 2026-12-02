@@ -249,7 +249,7 @@
         ["journal", "photos", "guestbook", "search"].includes(active),
       );
       motion.cancelTree(pane);
-      pane.innerHTML = `<div class="reading-head"><span>${esc(f.source)}</span><button id="close-reading">收起</button></div><h2>${esc(f.title)}</h2>${body(f)}${["door-front", "door-back"].includes(key) ? `<button data-read="${key === "door-front" ? "door-back" : "door-front"}" class="flip-photo">${key === "door-front" ? "翻到背面" : "翻回正面"}</button>` : ""}${key === "intake" ? '<p><a href="index.html#application">原登记系统 / 人员申请附件</a></p>' : ""}<p class="save-note">本份材料已保存在“我的”。</p>`;
+      pane.innerHTML = `<div class="reading-head"><span>${esc(f.source)}</span><button id="close-reading">收起</button></div><h2>${esc(f.title)}</h2>${body(f)}${["door-front", "door-back"].includes(key) ? `<button data-read="${key === "door-front" ? "door-back" : "door-front"}" class="flip-photo">${key === "door-front" ? "翻到背面" : "翻回正面"}</button>` : ""}${key === "intake" ? '<p><a href="index.html#application">原登记系统 / 人员申请附件</a></p>' : ""}`;
       store.collect({ ...f, url: "danny.html#" + f.tab + "--" + f.id });
       const row = d
         .querySelector('.entry-list [data-read="' + key + '"]')
@@ -783,7 +783,7 @@
         store.mark("verified");
         store.collect(files.truth);
         route("archive");
-        status("关联记录已存入“我的”。");
+        status("关联记录已核对。");
       }
     });
     $("#site-search").addEventListener(

@@ -23,10 +23,10 @@
         title: "本次查档已经结束",
         text:
           state.ending === "claimed"
-            ? "认领已经签署，岗位移交已记入系统。已取得的材料仍可在“我的”回看。"
-            : "你已经明确放弃本次认领。可以在“我的”复盘取得的材料。",
-        action: "回看我的材料",
-        url: "index.html#mine",
+            ? "认领已经签署，岗位移交已记入系统。本轮调查到此结束。"
+            : "你已经明确放弃本次认领。本轮调查到此结束。",
+        action: "返回首页",
+        url: "index.html#home",
         query: "",
       };
     if (flag("verified"))
@@ -162,7 +162,7 @@
           : url;
       return `<a class="${cls}" href="${esc(target)}" data-guide-focus="${esc(focus || "")}">${esc(label)} &gt;&gt;</a>`;
     };
-    node.innerHTML = `<div class="journey-caption"><span>本次查档</span><button type="button" data-guide-toggle aria-expanded="true">收起目标说明</button></div><div class="journey-content"><div><h2>${esc(goal.title)}</h2><p>${esc(goal.text)}</p>${goal.tasks.length ? `<ul class="journey-tasks">${goal.tasks.map((t) => `<li><span class="task-mark" aria-hidden="true">${t.done ? "✓" : "○"}</span><span>${esc(t.title)}</span><small>${t.done ? "已核对" : "待核对"}</small>${link(t.url, t.focus, t.action, "journey-task-link")}</li>`).join("")}</ul>` : ""}</div><div class="journey-actions">${goal.query && options.page === "main" ? `<button type="button" data-search="${esc(goal.query)}">${esc(goal.action)} &gt;&gt;</button>` : link(goal.url, goal.focus, goal.action)}<a class="journey-secondary" href="index.html#mine">回看已收集材料</a></div></div><details class="journey-path"><summary>查阅脉络</summary><ol>${labels.map((label, i) => `<li ${i === goal.index ? 'aria-current="step"' : ""} class="${i < goal.index ? "visited" : ""}">${esc(label)}</li>`).join("")}</ol><p>随记、附件和留言可以交叉查阅。只有最后明确确认签署或放弃，才会结束本次调查。</p></details>`;
+    node.innerHTML = `<div class="journey-caption"><span>本次查档</span><button type="button" data-guide-toggle aria-expanded="true">收起目标说明</button></div><div class="journey-content"><div><h2>${esc(goal.title)}</h2><p>${esc(goal.text)}</p>${goal.tasks.length ? `<ul class="journey-tasks">${goal.tasks.map((t) => `<li><span class="task-mark" aria-hidden="true">${t.done ? "✓" : "○"}</span><span>${esc(t.title)}</span><small>${t.done ? "已核对" : "待核对"}</small>${link(t.url, t.focus, t.action, "journey-task-link")}</li>`).join("")}</ul>` : ""}</div><div class="journey-actions">${goal.query && options.page === "main" ? `<button type="button" data-search="${esc(goal.query)}">${esc(goal.action)} &gt;&gt;</button>` : link(goal.url, goal.focus, goal.action)}</div></div><details class="journey-path"><summary>查阅脉络</summary><ol>${labels.map((label, i) => `<li ${i === goal.index ? 'aria-current="step"' : ""} class="${i < goal.index ? "visited" : ""}">${esc(label)}</li>`).join("")}</ol><p>随记、附件和留言可以交叉查阅。只有最后明确确认签署或放弃，才会结束本次调查。</p></details>`;
     node.querySelector(".journey-path").open = pathOpen;
     compact(
       node,

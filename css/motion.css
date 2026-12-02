@@ -6,7 +6,6 @@
 }
 [data-motion="full"] button,
 [data-motion="full"] .site-nav a,
-[data-motion="full"] .notebook-card,
 [data-motion="full"] .image-link {
   transition:
     background-color var(--arg-fast),
@@ -81,10 +80,6 @@
 @media (hover: hover) and (pointer: fine) {
   [data-motion="full"] .item:hover .item-image {
     box-shadow: inset 0 0 0 1px #bfd0dc;
-  }
-  [data-motion="full"] .notebook-card:hover {
-    border-color: #abbf9e;
-    box-shadow: 2px 3px 0 #e2ead8;
   }
   [data-motion="full"] .site .entry-list article:hover {
     box-shadow: inset 2px 0 0 #b8c9a8;

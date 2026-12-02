@@ -303,8 +303,7 @@ test("完整调查在 Danny 同一网页中从游客升级员工，读档对照�
   final.click("#confirm-choice");
   assert.equal(final.state().ending, "claimed");
   final.click("#return-home");
-  final.click("[data-nav=mine]");
-  assert.match(final.$("#results").textContent, /归档关系核验结果/);
+  assert.equal(final.$("[data-nav=mine]"), null);
 });
 test("主页多种物品、同义词、地点、编号与描述可检索；入口不再跟随任意查询", (t) => {
   const a = boot(t);
@@ -335,7 +334,7 @@ test("主页多种物品、同义词、地点、编号与描述可检索；入�
   assert.ok(a.$('[data-item="0807"]'));
   assert.ok(a.$('[data-item="0810"]'));
 });
-test("相机、证件套与票根各自保留同源入口，普通登记可保存至我的", (t) => {
+test("相机、证件套与票根各自保留同源入口，普通登记可保存", (t) => {
   const a = boot(t);
   a.click("#intro-skip");
   for (const id of ["0810", "0808", "0807"]) {
@@ -349,7 +348,6 @@ test("相机、证件套与票根各自保留同源入口，普通登记可保�
     a.click('[data-save-record="' + id + '"]');
     a.click("#close-modal");
   }
-  a.click("[data-nav=mine]");
   assert.equal(a.state().clues.filter((c) => c.id.startsWith("public-")).length, 3);
   assert.ok(!a.state().clues.some((x) => x.id === "anomaly"));
 });
@@ -494,39 +492,16 @@ test("突变只在第一次调取后进入旧柜时出现，减少效果会即�
   makeStore(l).update((x) => (x.settings.reduced = true));
   assert.equal(cabinet(t, l, s).$("#archive-transition").hidden, true);
 });
-test("我的仅保存实际取得材料，可做备注、重点、笔记与两份对照", (t) => {
+test("主页已移除我的入口，旧的我的地址回到首页，已取得材料仍保留在本轮记录中", (t) => {
   const local = memory(),
     store = makeStore(local);
   store.collect(data.files.badge);
   store.collect(data.files.receipt);
   store.collect(data.files.trace);
   const a = boot(t, "index", local, memory(), "#mine");
-  assert.ok(a.d.body.classList.contains("notebook-mode"));
-  assert.doesNotMatch(a.$("#results").textContent, /特殊认领附则/);
-  a.click("[data-star=badge]");
-  a.click("[data-file=badge]");
-  a.set("#clue-note", "<script>推测</script>");
-  a.click("#close-modal");
-  a.click("[data-filter=starred]");
-  assert.equal(a.d.querySelectorAll(".notebook-card").length, 1);
-  a.click("[data-filter=all]");
-  const boxes = [...a.d.querySelectorAll("[data-compare]")];
-  for (const box of boxes) box.click();
-  assert.equal(boxes[2].checked, false);
-  a.click("#compare-files");
-  assert.match(a.$("#modal-body").textContent, /两份已取得材料/);
-  a.click("#close-modal");
-  a.click("#new-note");
-  a.set("[name=title]", "我自己的想法");
-  a.set("[name=body]", "只是推测\n尚未证实");
-  a.submit("#personal-note-form");
-  assert.equal(a.state().notes.length, 1);
-  assert.ok(!a.state().flags.includes("verified"));
-  const b = boot(t, "index", local, memory(), "#mine");
-  assert.match(b.$("#results").textContent, /我自己的想法/);
-  b.click("[data-file=badge]");
-  assert.equal(b.$("#clue-note").value, "<script>推测</script>");
-  assert.equal(b.d.querySelectorAll("#modal-body script").length, 0);
+  assert.equal(a.$("[data-nav=mine]"), null);
+  assert.equal(a.w.location.hash, "#home");
+  assert.equal(a.state().clues.length, 3);
 });
 test("线索辅助默认关闭，手动开启且不会匹配尚未取得的档案", (t) => {
   const a = boot(t);
@@ -650,8 +625,6 @@ test("本机登记也可按描述检索和保存，来源不会伪装成公开�
   assert.match(a.$(".source-details").textContent, /本机演示/);
   a.click("[data-save-record]");
   a.click("#close-modal");
-  a.click("[data-nav=mine]");
-  assert.match(a.$("#results").textContent, /绿色水杯/);
   assert.match(a.state().clues.find((c) => c.title.includes("绿色水杯")).source, /本机/);
 });
 
@@ -771,34 +744,6 @@ test("物品分类有效且不会把分类按钮当成剧情入口", (t) => {
   a.click("[data-nav=all]");
   assert.ok(a.$("[data-nav=all]").classList.contains("active"));
 });
-test("我的可搜索备注，修改与撤销移除笔记，导出不混入未取得材料和员工会话", (t) => {
-  const local = memory(),
-    store = makeStore(local);
-  store.collect(data.files.badge);
-  store.annotate("badge", "白塑料卡套");
-  store.addNote("旧推测", "可能属于馆务");
-  const a = boot(t, "index", local, memory(), "#mine");
-  a.set("#notebook-search", "白塑料");
-  a.submit("#notebook-search-form");
-  assert.equal(a.d.querySelectorAll(".notebook-card").length, 1);
-  a.click("#clear-notebook-search");
-  a.click("[data-edit-note]");
-  a.set("#edit-note-form [name=title]", "修订后的推测");
-  a.set("#edit-note-form [name=body]", "还要比对日期");
-  a.submit("#edit-note-form");
-  assert.match(a.$("#results").textContent, /修订后的推测/);
-  a.click("[data-delete-note]");
-  assert.equal(a.state().notes.length, 0);
-  a.click("#undo-note");
-  assert.equal(a.state().notes.length, 1);
-  a.click("#export-notebook");
-  const copy = JSON.parse(a.$("#notebook-export").value);
-  assert.equal(copy.clues.length, 1);
-  assert.equal(copy.clues[0].note, "白塑料卡套");
-  assert.equal(copy.notes[0].title, "修订后的推测");
-  assert.ok(!a.$("#notebook-export").value.includes("danny-private-v3"));
-  assert.ok(!a.$("#notebook-export").value.includes("municipal-a"));
-});
 test("小鹿回应按已取得材料和语境出现，同一语境不重复，终局后保持沉默", (t) => {
   const local = memory(),
     store = makeStore(local);
@@ -892,21 +837,6 @@ test("员工目标明确列出两条并行线，实际读完对应原文才标�
   const b = boot(t, "danny", local, memory(), "#work");
   assert.match(b.$("#journey-guide").textContent, /恢复员工身份/);
 });
-test("材料对照使用独立宽弹窗和表格滚动区，切换普通弹窗会恢复布局", (t) => {
-  const local = memory(),
-    store = makeStore(local);
-  store.collect(data.files.municipalA);
-  store.collect(data.files.municipalB);
-  const a = boot(t, "index", local, memory(), "#mine");
-  for (const box of a.d.querySelectorAll("[data-compare]")) box.click();
-  a.click("#compare-files");
-  assert.ok(a.$("#modal").classList.contains("comparison-dialog"));
-  assert.ok(a.$(".comparison-table-scroll table"));
-  assert.equal(a.$(".comparison-table-scroll").getAttribute("tabindex"), "0");
-  a.click("#close-modal");
-  a.click("#new-note");
-  assert.ok(!a.$("#modal").classList.contains("comparison-dialog"));
-});
 test("目标不通过查看提示解锁，不泄露未取得的凭证答案", () => {
   const guide = require("../journey-guide.js"),
     state = makeStore(memory()).read();
@@ -923,7 +853,7 @@ test("目标不通过查看提示解锁，不泄露未取得的凭证答案", ()
   state.flags.push("verified");
   assert.equal(guide.describe(state).url, "index.html#application");
   state.ending = "left";
-  assert.equal(guide.describe(state).url, "index.html#mine");
+  assert.equal(guide.describe(state).url, "index.html#home");
 });
 
 test("调查材料可以不同顺序查阅，绕过查询快照仍能在完整核验后作最后选择", (t) => {
@@ -946,7 +876,7 @@ test("调查材料可以不同顺序查阅，绕过查询快照仍能在完整�
   );
 });
 
-test("当前目标的站内跳转立即生效，材料副本可以直接回到最终申请", (t) => {
+test("当前目标的站内跳转立即生效，已核验后直接回到最终申请", (t) => {
   const local = memory(),
     store = makeStore(local);
   store.mark("staff");
@@ -954,14 +884,9 @@ test("当前目标的站内跳转立即生效，材料副本可以直接回到�
   store.collect(data.files.truth);
   const a = boot(t, "index", local);
   a.click("#intro-skip");
-  a.click('#journey-guide a[href="index.html#mine"]');
-  assert.ok(a.d.body.classList.contains("notebook-mode"));
-  a.click("[data-file=truth]");
-  a.click('#modal-body a[href="index.html#application"]');
-  assert.ok(!a.d.body.classList.contains("notebook-mode"));
-  assert.equal(a.$("#modal").open, false);
+  a.click('#journey-guide a[href="index.html#application"]');
   assert.equal(a.$("#application-panel").hidden, false);
-  assert.equal(a.w.location.hash, "#application");
+  assert.equal(a.$("[data-nav=mine]"), null);
 });
 
 test("两条调查线可各自直接进入工具，同一栏目内跳转保留正在填写的柜号", (t) => {
@@ -1141,39 +1066,17 @@ function traverse(a, direction) {
   a.w.history[direction]();
   for (let i = 0; i < 4; i++) a.tick();
 }
-test("History API 后退与前进恢复各次查询和我的视图，不制造新查询", (t) => {
+test("History API 后退与前进恢复各次查询，不制造新查询", (t) => {
   const a = boot(t);
   a.click("#intro-skip");
   a.search("钱包");
   a.search("耳机");
-  a.click("[data-nav=mine]");
-  assert.equal(a.w.location.hash, "#mine");
-  traverse(a, "back");
-  assert.ok(!a.d.body.classList.contains("notebook-mode"));
-  assert.equal(a.$("#search").value, "耳机");
   traverse(a, "back");
   assert.equal(a.$("#search").value, "钱包");
   assert.ok(a.$('[data-item="0816"]'));
   traverse(a, "forward");
   assert.equal(a.$("#search").value, "耳机");
   assert.deepEqual(Array.from(a.state().searchHistory), ["钱包", "耳机"]);
-  traverse(a, "forward");
-  assert.ok(a.d.body.classList.contains("notebook-mode"));
-});
-test("菜单进入我的可刷新恢复，返回查阅后刷新不会再次跳回我的", (t) => {
-  const local = memory(),
-    a = boot(t, "index", local);
-  a.click("#intro-skip");
-  a.search("相机");
-  a.click("[data-nav=mine]");
-  const b = boot(t, "index", local, memory(), a.w.location.hash);
-  assert.ok(b.d.body.classList.contains("notebook-mode"));
-  b.click("#notebook-return");
-  assert.equal(b.w.location.hash, "#search");
-  assert.equal(b.$("#search").value, "相机");
-  const c = boot(t, "index", local, memory(), b.w.location.hash);
-  assert.ok(!c.d.body.classList.contains("notebook-mode"));
-  assert.ok(c.$('[data-item="0810"]'));
 });
 test("首页与失物大厅地址和选中导航一致，后退不会恢复过期查询", (t) => {
   const local = memory(),
@@ -1245,7 +1148,7 @@ test("工作匣和旧柜间切换保留工具草稿，退出员工模式会清�
   a.click("[data-tab=archive]");
   assert.equal(a.$("[name=signer]").value, "");
 });
-test("其他窗口更新不擅自提交正在编辑的主站搜索词或丢失我的筛选草稿", (t) => {
+test("其他窗口更新不擅自提交正在编辑的主站搜索词", (t) => {
   const local = memory(),
     a = boot(t, "index", local);
   a.click("#intro-skip");
@@ -1258,19 +1161,6 @@ test("其他窗口更新不擅自提交正在编辑的主站搜索词或丢失�
   assert.equal(a.$("#search").value, "还未提交的耳机");
   assert.ok(a.$('[data-item="0816"]'));
   assert.equal(a.state().lastQuery, "钱包");
-  a.click("[data-nav=mine]");
-  a.set("#notebook-search", "未提交筛选");
-  a.$("#notebook-search").focus();
-  a.$("#notebook-search").setSelectionRange(2, 4);
-  a.w.dispatchEvent(
-    new a.w.StorageEvent("storage", { key: a.w.ZHAOHUI_JOURNEY.key }),
-  );
-  assert.equal(a.$("#notebook-search").value, "未提交筛选");
-  assert.equal(a.d.activeElement, a.$("#notebook-search"));
-  assert.equal(a.$("#notebook-search").selectionStart, 2);
-  assert.equal(a.$("#notebook-search").selectionEnd, 4);
-  a.click("#notebook-return");
-  assert.equal(a.$("#search").value, "钱包");
 });
 
 test("主站注销可取消，确认后清除本轮全部记录并回到初始引导", (t) => {
@@ -1348,7 +1238,6 @@ test("注销后后退到旧查询不会恢复旧目标或旧笔记", (t) => {
   a.click("#intro-skip");
   a.search("钱包");
   a.search("耳机");
-  a.click("[data-nav=mine]");
   a.click("[data-reset-game]");
   a.click("#confirm-reset");
   const token = a.state().runToken;
@@ -1358,7 +1247,6 @@ test("注销后后退到旧查询不会恢复旧目标或旧笔记", (t) => {
   assert.equal(a.state().goal, "钱包");
   assert.equal(a.state().clues.length, 0);
   assert.ok(a.$("#intro").open);
-  assert.ok(!a.d.body.classList.contains("notebook-mode"));
 });
 test("注销后的旧材料深链接不会自动收集来源，开场完成后才恢复正常游客浏览", (t) => {
   const local = memory(),
@@ -1825,27 +1713,6 @@ test("收起照片背面取消阅读动画并回到正面目录，关闭弹窗�
   assert.equal(paper.cancelled, true);
   assert.equal(b.$('#modal').open, false);
 });
-test("收藏筛选、重点和搜索重绘后仍保留键盘操作位置", (t) => {
-  const local = memory();
-  makeStore(local).collect(data.files.badge);
-  const a = boot(t, 'index', local, memory(), '', null, { animate: true });
-  a.click('#intro-skip');
-  a.click('[data-nav=mine]');
-  a.click('[data-filter=image]');
-  assert.equal(a.d.activeElement.dataset.filter, 'image');
-  a.click('[data-filter=all]');
-  a.click('[data-star=badge]');
-  assert.equal(a.d.activeElement.dataset.star, 'badge');
-  a.click('[data-filter=starred]');
-  a.click('[data-star=badge]');
-  assert.equal(a.$('[data-star=badge]'), null);
-  assert.equal(a.d.activeElement.dataset.filter, 'starred');
-  a.set('#notebook-search', '工牌');
-  a.submit('#notebook-search-form');
-  assert.equal(a.d.activeElement.id, 'notebook-search');
-  a.click('#clear-notebook-search');
-  assert.equal(a.d.activeElement.id, 'notebook-search');
-});
 
 test("普通自动补全只列数据建议，点击建议仅填入搜索框而不提交", (t) => {
   const a = boot(t, "search", memory(), memory(), "?q=");
@@ -2029,8 +1896,6 @@ test("回退查询与从收藏返回不会替玩家消耗小鹿下一句", (t) =
   const before = a.state().clues.length;
   a.click('#query-back');
   assert.equal(a.state().clues.length, before);
-  a.click('[data-nav=mine]');
-  a.click('#notebook-return');
   assert.equal(a.state().clues.length, before);
   a.search('你是谁');
   assert.match(a.$('#suggestions').textContent, /只有我/);
@@ -2319,23 +2184,10 @@ test("失物登记：16 件物品都映射到对应的图片路径", (t) => {
   );
 });
 
-test("富文本：材料正文中 **重点** 渲染为 strong，且仍转义 HTML", (t) => {
-  const local = memory(), store = makeStore(local);
-  store.collect(data.files.camera);
-  const a = boot(t, "index", local);
-  a.click("[data-nav=mine]");
-  a.click('[data-file="camera"]');
-  assert.match(a.$("#modal-body").innerHTML, /<strong>隔了好几天<\/strong>/);
-  a.$("#modal").close();
-  store.collect({
-    ...data.files.camera,
-    id: "rich-test",
-    title: "富文本测试",
-    body: ["a < b & **c**"],
-  });
-  a.click("[data-nav=mine]");
-  a.click('[data-file="rich-test"]');
-  assert.match(a.$("#modal-body").innerHTML, /a &lt; b &amp; <strong>c<\/strong>/);
+test("富文本：材料正文中 **重点** 渲染为 strong", (t) => {
+  const a = boot(t, "danny", memory(), memory());
+  a.click('[data-read="camera"]');
+  assert.match(a.$("#reading-pane").innerHTML, /<strong>隔了好几天<\/strong>/);
 });
 
 test("富文本：Danny 材料正文中的 **重点** 也渲染为 strong", (t) => {
@@ -2396,7 +2248,6 @@ test("随身拾获物支线已移除：无入口、无数据、无残留存档�
   assert.match(a.$("#intro").textContent, /钱包/);
   a.click("#intro-skip");
   a.search("钱包");
-  a.click("[data-nav=mine]");
   assert.equal(a.$(".found-pocket"), null);
   assert.equal(a.d.querySelector("[data-inspect-found]"), null);
   assert.doesNotMatch(a.$("#results").textContent, /随身拾获物/);

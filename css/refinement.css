@@ -67,17 +67,6 @@ body > .utility {
   box-shadow: inset 0 -3px #d0dfeb;
   background: #1e527c;
 }
-.nav span#my-count {
-  font:
-    10px Tahoma,
-    sans-serif;
-  display: inline-block;
-  background: #ffffff26;
-  min-width: 18px;
-  padding: 1px 4px;
-  margin-left: 6px;
-  border: 1px solid #ffffff28;
-}
 .hero {
   padding: 25px 28px;
   background: linear-gradient(110deg, #edf5fb, #f8fbfd);
@@ -371,134 +360,6 @@ body > .utility {
   border-top: 1px solid #d8e2e9;
   margin-top: 24px;
   padding-top: 25px;
-}
-.notebook-mode .section-heading {
-  border-color: #8d967c;
-}
-.notebook-top {
-  padding: 9px 0 13px;
-  border-bottom: 1px dotted #ccd3c4;
-  color: #7d8774;
-  font-size: 11px;
-}
-.notebook {
-  background: #fcfcf8;
-  padding: 3px 12px 18px;
-}
-.notebook-search {
-  display: flex;
-  gap: 8px;
-  margin: 17px 0;
-}
-.notebook-search input {
-  flex: 1;
-  min-width: 0;
-  background: white;
-  border: 1px solid #becbb8;
-  padding: 8px 11px;
-  font:
-    12px Tahoma,
-    "SimSun",
-    serif;
-}
-.notebook-search button {
-  font:
-    11px Tahoma,
-    "SimSun",
-    serif;
-  border: 1px solid #b8c6b1;
-  background: #edf1e6;
-  color: #697e58;
-  padding: 6px 12px;
-  cursor: pointer;
-}
-.notebook-tabs {
-  gap: 0;
-  padding: 0;
-  border-bottom: 1px solid #c4d0bd;
-}
-.notebook-tabs button {
-  border: 1px solid transparent;
-  border-bottom: 0;
-  background: transparent;
-  padding: 8px 16px;
-  color: #839078;
-  font-size: 11px;
-}
-.notebook-tabs [aria-pressed="true"] {
-  background: #e7edde;
-  color: #516745;
-  border-color: #b8c8ab;
-}
-.compare-toolbar {
-  padding: 13px 0;
-  border-bottom: 1px dotted #d2dacb;
-  color: #8c9783;
-  font-size: 10px;
-}
-.compare-toolbar button,
-.notebook-card button {
-  font-size: 11px;
-  border-color: #b9c9b2;
-  background: #f2f5ed;
-  color: #627456;
-}
-.notebook-card {
-  border-color: #cbd6c3;
-  padding: 19px 22px;
-  box-shadow: 2px 2px 0 #edf0e6;
-  margin: 15px 0;
-}
-.notebook-card h3 {
-  font:
-    18px/1.5 "Songti SC",
-    "SimSun",
-    serif;
-  color: #52664a;
-}
-.notebook-card p {
-  font-size: 12px;
-  color: #7a8874;
-}
-.notebook-card-head {
-  color: #9aa38e;
-  font-size: 10px;
-}
-.notebook-card small {
-  color: #929d89;
-  font-size: 10px;
-}
-.notebook-card-actions {
-  padding: 11px 0 0;
-  border-top: 1px dotted #d9dfd2;
-  margin-top: 15px;
-  align-items: center;
-  font-size: 10px;
-}
-.notebook-card blockquote {
-  font-size: 12px;
-  background: #f7f3e8;
-  border-color: #b7a46c;
-}
-.personal-note {
-  background: repeating-linear-gradient(#fffef5 0, #fffef5 27px, #ecefdf 28px);
-  border-left: 3px solid #b7b285;
-}
-.personal-note h3 {
-  font-family: "Songti SC", "SimSun", serif;
-}
-#notebook-export {
-  display: block;
-  width: 100%;
-  min-height: 310px;
-  margin: 18px 0;
-  border: 1px solid #b9c8b0;
-  padding: 12px;
-  font:
-    11px/1.6 Consolas,
-    monospace;
-  resize: vertical;
-  white-space: pre;
 }
 .toast button {
   margin-left: 18px;
@@ -995,9 +856,6 @@ body > .utility {
   .site-nav a {
     padding: 10px 20px;
   }
-  .notebook-tabs button {
-    padding: 7px 12px;
-  }
 }
 @media (max-width: 760px) {
   .header-note {
@@ -1096,46 +954,6 @@ body > .utility {
   }
   .item-filters button {
     padding: 5px 9px;
-  }
-  .notebook {
-    padding: 3px 6px;
-  }
-  .notebook-top {
-    display: block;
-  }
-  .notebook-search {
-    flex-wrap: wrap;
-  }
-  .notebook-search input {
-    flex-basis: 100%;
-  }
-  .notebook-tabs {
-    overflow-x: auto;
-    flex-wrap: nowrap;
-  }
-  .notebook-tabs button {
-    white-space: nowrap;
-    padding: 8px 13px;
-  }
-  .notebook-card {
-    padding: 15px;
-  }
-  .notebook-card-actions {
-    gap: 12px;
-  }
-  .notebook-card-actions label {
-    width: 100%;
-    margin: 0;
-  }
-  .compare-toolbar {
-    gap: 8px;
-    align-items: center;
-  }
-  .compare-toolbar > span {
-    width: 100%;
-  }
-  .notebook-card h3 {
-    font-size: 17px;
   }
   .masthead {
     min-height: 160px;
@@ -1239,9 +1057,6 @@ body > .utility {
   .notice {
     margin: 14px 0;
   }
-  .notebook-top .text-link {
-    margin-top: 8px;
-  }
   .board-bottom {
     font-size: 9px;
   }
@@ -1302,11 +1117,9 @@ body > .utility {
   }
 }
 
-/* 宽度约束与文字排版统一维护；不依赖页面隐藏横向溢出来掩盖布局。 */
 .search-form,
 .site-grid,
 .content-grid,
-.notebook-card,
 .reading-pane,
 .image-viewer,
 .comparison-tool,
@@ -1340,11 +1153,6 @@ body > .utility {
   overflow-wrap: anywhere;
 }
 .item-description,
-.notebook-card h3,
-.notebook-card p,
-.notebook-card small,
-.notebook-card blockquote,
-.source-note,
 .entry-list h3 button {
   overflow-wrap: anywhere;
 }
@@ -1352,21 +1160,18 @@ body > .utility {
 .footer-bottom,
 .top-strip,
 .section-heading,
-.notebook-card-head,
 .image-tools,
 .reading-head {
   flex-wrap: wrap;
   row-gap: 8px;
 }
 .section-heading > div,
-.reading-head > span,
-.notebook-card-head > span {
+.reading-head > span {
   min-width: 0;
   flex: 1 1 150px;
 }
 .section-heading > .text-link,
-.reading-head > button,
-.notebook-card-head > button {
+.reading-head > button {
   flex: 0 0 auto;
 }
 .reading-head > button {
@@ -1378,30 +1183,6 @@ body > .utility {
 }
 .notice p {
   min-width: 0;
-}
-.notebook-card-actions > *,
-.compare-toolbar > * {
-  max-width: 100%;
-}
-.notebook-card-actions > a {
-  overflow-wrap: anywhere;
-}
-.notebook-card blockquote {
-  margin-inline: 0;
-}
-.notebook-tabs {
-  max-width: 100%;
-}
-.notebook-tabs button {
-  flex: 0 0 auto;
-}
-.notebook-search button {
-  flex: 0 0 auto;
-}
-.personal-label textarea {
-  min-width: 0;
-  width: 100%;
-  resize: vertical;
 }
 .claim-form,
 .register-form,
@@ -1503,10 +1284,6 @@ body > .utility {
 .guide-document .intro-header a {
   font-size: 12px;
   line-height: 1.8;
-}
-#notebook-export {
-  min-height: 220px;
-  max-height: 50dvh;
 }
 .toast {
   overflow-wrap: anywhere;
@@ -1715,20 +1492,6 @@ body > .utility {
   }
   .comparison-table-scroll .comparison-table {
     font-size: 12px;
-  }
-  .notebook-card-head {
-    align-items: center;
-  }
-  .notebook-card-head > span {
-    flex-basis: 90px;
-  }
-  .notebook-card-actions {
-    gap: 10px;
-    align-items: center;
-  }
-  .notebook-card p {
-    font-size: 13px;
-    line-height: 1.9;
   }
   .site-grid {
     display: flex;
@@ -1977,10 +1740,6 @@ body > .utility {
   cursor: pointer;
   overflow-wrap: anywhere;
 }
-.journey-actions .journey-secondary {
-  font-size: 11px;
-  color: #8c9ba5;
-}
 .journey-tasks {
   list-style: none;
   padding: 0;
@@ -2044,9 +1803,6 @@ body > .utility {
   font-size: 11px;
   line-height: 1.85;
   max-width: 84ch;
-}
-.notebook-mode .journey-guide {
-  display: none;
 }
 .site > .journey-guide {
   margin: 20px 28px 0;
