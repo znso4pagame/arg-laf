@@ -1,4 +1,4 @@
-/* 纯静态 ARG 的共用存档。材料、个人推测与实际进度分开保存。 */
+/* 纯静态 ARG 的共用存档。材料与实际进度分开保存。 */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory;
   else {
@@ -141,7 +141,7 @@
           .slice(0, 50)
           .map((x) => ({
             id: text(x.id, 100),
-            title: text(x.title, 80) || "个人推测",
+            title: text(x.title, 80) || "未命名",
             body: text(x.body, 3000),
           }))
       : [];

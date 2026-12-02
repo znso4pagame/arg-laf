@@ -1,4 +1,4 @@
-/* 虚构资料；仅在玩家实际查阅后收藏。 */
+/* 虚构资料；仅在玩家实际查阅后记入。 */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.ZHAOHUI = factory();

@@ -1,4 +1,4 @@
-/* 小鹿的前段搜索回应：每次查询一句，只收藏已经显示的文字。 */
+/* 小鹿的前段搜索回应：每次查询一句，只记录已经显示的文字。 */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.ZHAOHUI_XIAOLU = factory();

@@ -303,7 +303,6 @@ test("完整调查在 Danny 同一网页中从游客升级员工，读档对照�
   final.click("#confirm-choice");
   assert.equal(final.state().ending, "claimed");
   final.click("#return-home");
-  assert.equal(final.$("[data-nav=mine]"), null);
 });
 test("主页多种物品、同义词、地点、编号与描述可检索；入口不再跟随任意查询", (t) => {
   const a = boot(t);
@@ -334,7 +333,7 @@ test("主页多种物品、同义词、地点、编号与描述可检索；入�
   assert.ok(a.$('[data-item="0807"]'));
   assert.ok(a.$('[data-item="0810"]'));
 });
-test("相机、证件套与票根各自保留同源入口，普通登记可保存", (t) => {
+test("相机、证件套与票根各自保留同源入口，普通登记可记入已取得材料", (t) => {
   const a = boot(t);
   a.click("#intro-skip");
   for (const id of ["0810", "0808", "0807"]) {
@@ -408,17 +407,17 @@ test("登录后同页搜索私有材料，刷新保留员工权限；退出后�
     null,
   );
 });
-test("旧会话不会绕过新版登录；旧线索与笔记保留", (t) => {
+test("旧会话不会绕过新版登录；旧线索与旧存档字段保留", (t) => {
   const local = memory(),
     session = memory(),
     store = makeStore(local);
   store.mark("staff");
   store.collect(data.files.badge);
-  store.update((x) => x.notes.push({ id: "note-old", title: "旧笔记", body: "保留" }));
+  store.update((x) => x.notes.push({ id: "note-old", title: "旧记录", body: "保留" }));
   session.setItem("harrow-session", "danny");
   const a = boot(t, "danny", local, session, "#work");
   assert.equal(a.$("[data-read=night]"), null);
-  assert.equal(a.state().notes[0].title, "旧笔记");
+  assert.equal(a.state().notes[0].title, "旧记录");
 });
 test("登录失败和访问工作匣不提前开放主站认领；实际读到查询快照后才出现", (t) => {
   const local = memory(),
@@ -491,15 +490,13 @@ test("突变只在第一次调取后进入旧柜时出现，减少效果会即�
   makeStore(l).update((x) => (x.settings.reduced = true));
   assert.equal(cabinet(t, l, s).$("#archive-transition").hidden, true);
 });
-test("主页已移除我的入口，旧的我的地址回到首页，已取得材料仍保留在本轮记录中", (t) => {
+test("未知地址不影响主页，已取得材料保留在本轮记录中", (t) => {
   const local = memory(),
     store = makeStore(local);
   store.collect(data.files.badge);
   store.collect(data.files.receipt);
   store.collect(data.files.trace);
-  const a = boot(t, "index", local, memory(), "#mine");
-  assert.equal(a.$("[data-nav=mine]"), null);
-  assert.equal(a.w.location.hash, "#home");
+  const a = boot(t, "index", local, memory(), "#legacy-route");
   assert.equal(a.state().clues.length, 3);
 });
 test("线索辅助默认关闭，手动开启且不会匹配尚未取得的档案", (t) => {
@@ -551,7 +548,7 @@ test("关闭终局确认不提交；放弃需确认，清档不触碰旧版存�
   assert.equal(session.getItem("harrow-session"), null);
   assert.ok(a.$("#intro").open);
 });
-test("存储写入被拒后继续使用内存；重复取得不覆盖个人备注", () => {
+test("存储写入被拒后继续使用内存；重复取得不覆盖已有线索字段", () => {
   const storage = memory(),
     store = makeStore(storage);
   store.collect(data.files.badge);
@@ -613,7 +610,7 @@ test("打包产物包含每个页面与全部本地依赖，源码无需构建�
   assert.ok(!fs.existsSync(path.join(out, "ARG storyline.docx")));
 });
 
-test("本机登记也可按描述检索和保存，来源不会伪装成公开窗口", (t) => {
+test("本机登记也可按描述检索，来源不会伪装成公开窗口", (t) => {
   const a = boot(t);
   a.click("#intro-skip");
   a.click("[data-nav=register]");
@@ -767,7 +764,7 @@ test("小鹿回应按已取得材料和语境出现，同一语境不重复，�
   a.search("小鹿");
   assert.equal(a.$("#suggestions").hidden, true);
 });
-test("多个检索条件必须同时满足，导出的个人备注也在已知范围检索", () => {
+test("多个检索条件必须同时满足，旧存档字段也在已知范围检索", () => {
   const index = require("../search-index.js");
   const rows = index.matches("旧馆 相机", data.items);
   assert.ok(rows.length);
@@ -885,7 +882,6 @@ test("当前目标的站内跳转立即生效，已核验后直接回到最终�
   a.click("#intro-skip");
   a.click('#journey-guide a[href="index.html#application"]');
   assert.equal(a.$("#application-panel").hidden, false);
-  assert.equal(a.$("[data-nav=mine]"), null);
 });
 
 test("两条调查线可各自直接进入工具，同一栏目内跳转保留正在填写的柜号", (t) => {
@@ -982,13 +978,13 @@ test("目标说明阅读时自动收紧，手动展开与查阅脉络在换材�
   assert.ok(!a.$("#journey-guide").classList.contains("is-compact"));
   assert.equal(a.$(".journey-path").open, true);
 });
-test("其他窗口保存笔记不清空登录输入，口令不进入存档", (t) => {
+test("其他窗口更新记录不清空登录输入，口令不进入存档", (t) => {
   const local = memory(),
     a = boot(t, "danny", local, memory(), "#account");
   a.set("[name=account]", "danny.late");
   a.set("[name=password]", "正在输入的口令");
   const form = a.$("#login-form");
-  makeStore(local).update((x) => x.notes.push({ id: "note-other-1", title: "其他窗口", body: "新备注" }));
+  makeStore(local).update((x) => x.notes.push({ id: "note-other-1", title: "其他窗口", body: "新内容" }));
   a.w.dispatchEvent(
     new a.w.StorageEvent("storage", { key: a.w.ZHAOHUI_JOURNEY.key }),
   );
@@ -1169,7 +1165,7 @@ test("主站注销可取消，确认后清除本轮全部记录并回到初始�
   store.mark("staff");
   store.mark("verified");
   store.collect(data.files.truth);
-  store.update((x) => x.notes.push({ id: "note-delete", title: "要删除的笔记", body: "内容" }));
+  store.update((x) => x.notes.push({ id: "note-delete", title: "待删除的记录", body: "内容" }));
   store.update((s) => {
     s.goal = "旧失物";
     s.name = "旧名字";
@@ -1232,7 +1228,7 @@ test("Danny 注销取消不丢进度，确认后退出会话并提供回到开�
   assert.ok(main.$("#intro").open);
   assert.equal(main.state().goal, "钱包");
 });
-test("注销后后退到旧查询不会恢复旧目标或旧笔记", (t) => {
+test("注销后后退到旧查询不会恢复旧目标或旧存档字段", (t) => {
   const a = boot(t);
   a.click("#intro-skip");
   a.search("钱包");
@@ -1376,7 +1372,7 @@ test("另一窗口已经放弃时，旧签署确认不会显示虚假的岗位�
   assert.match(a.$("#staff-count").textContent, /0/);
   assert.equal(a.$("#application-panel").hidden, true);
 });
-test("两份签署确认按已经保存的姓名展示，迟到的确认不改写结局", (t) => {
+test("两份签署确认按已确定的姓名展示，迟到的确认不改写结局", (t) => {
   const local = memory(),
     store = makeStore(local);
   store.mark("staff");
@@ -1481,7 +1477,7 @@ test("注销后可完整重玩：开场、登录、两条调查线、核验与�
     store = makeStore(local);
   store.mark("staff");
   store.finish("claimed", "上一轮");
-  store.update((x) => x.notes.push({ id: "note-old-run", title: "上一轮笔记", body: "不应留下" }));
+  store.update((x) => x.notes.push({ id: "note-old-run", title: "上一轮记录", body: "不应留下" }));
   const main = boot(t, "index", local, session);
   main.click("[data-reset-game]");
   main.click("#confirm-reset");
@@ -1569,7 +1565,7 @@ test("手动和系统减少动态效果都会取消进行中的动画，操作�
   a.media.change(false);
   assert.equal(a.w.document.documentElement.dataset.motion, "full");
 });
-test("动画 API 缺失或报错均不阻断调查，保存内容不依赖动画完成回调", (t) => {
+test("动画 API 缺失或报错均不阻断调查，写入内容不依赖动画完成回调", (t) => {
   const a = boot(t, "danny", memory(), memory(), "#photos", null, {
     animate: true,
     fail: true,
@@ -1885,7 +1881,7 @@ test("前段续读跨刷新保留，新证据改变回应，终局后沉默且�
   assert.match(b.$('#suggestions').textContent, /我是小鹿/);
 });
 
-test("回退查询与从收藏返回不会替玩家消耗小鹿下一句", (t) => {
+test("回退查询与原地返回不会替玩家消耗小鹿下一句", (t) => {
   const a = boot(t);
   a.click('#intro-skip');
   a.search('你是谁');
@@ -1948,7 +1944,7 @@ test("成就：?resetAchievements=1 与控制台 reset 都能重置", (t) => {
   assert.equal(local.getItem("arg-laf-achievements-v1:pending"), null);
 });
 
-test("成就：主站搜索、转录说明、旧网页和收藏接线在真实交互上触发", (t) => {
+test("成就：主站搜索、转录说明、旧网页与公开登记打开在真实交互上触发", (t) => {
   const a = boot(t, "index", memory());
   a.search("胶卷");
   assert.ok(a.w.AchievementSystem.isUnlocked("first-search"));
@@ -2362,4 +2358,12 @@ test("音频初始化失败时搜索与回复仍然正常", (t) => {
   a.search("钱包", { settle: false });
   a.flushWhisper();
   assert.match(a.$("#suggestions").textContent, /小鹿/);
+});
+
+test("主导航只包含现有入口", (t) => {
+  const a = boot(t, "index");
+  assert.deepEqual(
+    Array.from(a.d.querySelectorAll(".nav"), (b) => b.textContent.trim().replace(/\s*↗$/, "")),
+    ["首页", "失物大厅", "拾物登记", "认领须知", "注销"],
+  );
 });

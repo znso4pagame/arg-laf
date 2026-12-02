@@ -1061,7 +1061,7 @@
     if (b.id === "reset")
       modal(
         "注销并重新开始",
-        '<h2>注销并从头开始游戏？</h2><p>本轮的进度、线索、笔记、登记和结局将被清除，员工登录也会退出。确认后回到开场引导。</p><button id="confirm-reset" class="record-action">确认注销并重新开始</button><button id="cancel-choice" class="text-link">取消，继续本轮游戏</button>',
+        '<h2>注销并从头开始游戏？</h2><p>本轮的进度、线索、登记和结局将被清除，员工登录也会退出。确认后回到开场引导。</p><button id="confirm-reset" class="record-action">确认注销并重新开始</button><button id="cancel-choice" class="text-link">取消，继续本轮游戏</button>',
       );
     if (b.id === "confirm-reset") {
       motion.cancelAll();
@@ -1274,8 +1274,6 @@
     // achievement: first-visit
     unlockAchievement("first-visit");
   }
-  if (!searchPage && location.hash === "#mine")
-    history.replaceState(history.state, "", "#home");
   home({ remember: false, syncUrl: false });
   syncAssist();
   if (searchPage) {
@@ -1305,7 +1303,6 @@
   function navigateToHash(hash) {
     if (searchPage) return;
     if ($("#modal").open) $("#modal").close();
-    if (hash === "#mine") hash = "#home";
     if (hash === "#application") {
       renderResults(displayedQuery);
       updateChrome();
