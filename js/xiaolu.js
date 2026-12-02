@@ -54,7 +54,7 @@
       else if (/万物|旧站|旧平台|wanwu|停用/.test(q)) context = "legacy";
       else if (/我的东西|我的失物|找到了吗|找到没有|审核/.test(q)) context = "property";
       else if (/^(你好|谢谢|在吗)$/.test(q)) context = familiar ? "help" : "reception";
-      else if (itemMatch || q === fold(state.goal)) context = familiar ? "property" : "reception";
+      else if (q === fold(state.goal)) context = familiar ? "property" : "reception";
     }
     if (!context) return null;
     // 新的站外证据允许她对同一问题作出不同反应，游客阶段不透露凭证或反转。

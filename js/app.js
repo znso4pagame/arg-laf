@@ -23,6 +23,7 @@
   const GOAL = "钱包";
   let itemCategory = "all",
     currentNav = "home",
+    hallView = false,
     displayedQuery = "",
     pendingChoice = null,
     claimDraft = "",
@@ -80,6 +81,11 @@
     });
     const eyebrow = $(".section-heading .eyebrow");
     if (eyebrow) eyebrow.textContent = "PUBLIC RECORDS / 公开拾物登记";
+    const hallHeading = $("#hall-heading");
+    if (hallHeading) hallHeading.hidden = !hallView;
+    const showAll = $("#show-all");
+    if (showAll) showAll.hidden = hallView;
+    document.body.classList.toggle("view-all", hallView);
     historyChrome();
   }
   // 普通自动补全：只读取公开登记和已经取得的材料，不混入小鹿对话。
@@ -668,7 +674,7 @@
     displayedQuery = query;
     const s = store.read(),
       q = matcher.fold(query);
-    const items = searchIndex
+    const matched = searchIndex
       .matches(query, [...s.registrations, ...data.items])
       .filter(
         (item) =>
@@ -691,10 +697,17 @@
             }[itemCategory] || []
           ).includes(item.type),
       );
+    // 首页只陈列最近两件登记；失物大厅与查询结果保留全部匹配记录。
+    const items =
+      query || searchPage || hallView ? matched : matched.slice(0, 2);
     const clues = s.clues.filter(
       (x) => q && matcher.fold(x.title + x.id + x.summary).includes(q),
     );
-    $("#results-title").textContent = query ? "查询结果" : "最近拾获";
+    $("#results-title").textContent = query
+      ? "查询结果"
+      : hallView
+        ? "全部登记"
+        : "最近拾获";
     $("#result-meta").hidden = !query;
     $("#result-meta").textContent =
       `关键词：${query} · ${items.length} 条公开登记 · ${clues.length} 份已收集材料`;
@@ -710,17 +723,20 @@
       html =
         `<article class="record"><h3>${esc(s.name)} / 客服 0001</h3><p>状态：待认领。岗位已经移交。</p></article>` +
         html;
-    const filters = `<div class="item-filters" role="group" aria-label="物品类别">${[
-      ["all", "全部登记"],
-      ["personal", "随身物品"],
-      ["papers", "证件票据"],
-      ["books", "书籍资料"],
-    ]
-      .map(
-        ([id, name]) =>
-          `<button data-item-category="${id}" aria-pressed="${itemCategory === id}">${name}</button>`,
-      )
-      .join("")}</div>`;
+    const filters =
+      query || hallView || searchPage
+        ? `<div class="item-filters" role="group" aria-label="物品类别">${[
+            ["all", "全部登记"],
+            ["personal", "随身物品"],
+            ["papers", "证件票据"],
+            ["books", "书籍资料"],
+          ]
+            .map(
+              ([id, name]) =>
+                `<button data-item-category="${id}" aria-pressed="${itemCategory === id}">${name}</button>`,
+            )
+            .join("")}</div>`
+        : "";
     motion.cancelTree($("#results"));
     $("#results").innerHTML = filters + html;
     renderApplication();
@@ -776,6 +792,7 @@
     }
     itemCategory = "all";
     currentNav = "all";
+    hallView = false;
     clearMatch();
     $("#search").value = query;
     $("#suggestions").hidden = true;
@@ -811,6 +828,7 @@
   function home({ remember = true, section = "home", syncUrl = true } = {}) {
     itemCategory = "all";
     currentNav = section;
+    hallView = section === "all";
     if (remember) store.update((s) => (s.lastQuery = ""));
     $("#search").value = "";
     $("#suggestions").hidden = true;

@@ -770,6 +770,7 @@ test("主站查询历史支持前后查阅、刷新恢复和分支替换", (t) =
 test("物品分类有效且不会把分类按钮当成剧情入口", (t) => {
   const a = boot(t);
   a.click("#intro-skip");
+  a.click("[data-nav=all]");
   a.click("[data-item-category=books]");
   assert.ok(a.d.querySelectorAll("[data-item]").length >= 2);
   assert.equal(a.$('[data-item="0816"]'), null);
@@ -1823,17 +1824,86 @@ test("首页 Hint 收纳本次查档与检索帮助，且只显示一份", (t) =
   assert.equal(a.$("#hint-panel").hidden, true);
   assert.equal(a.$("#hint-panel-toggle").getAttribute("aria-expanded"), "false");
 });
-test("平台公告紧接首页导航横幅且全程只有一份", (t) => {
+test("置顶公告独立于普通公告，位于主页标题之后且不含旧站链接", (t) => {
   const a = boot(t, "index", memory(), memory(), "#home");
-  assert.equal(a.d.querySelectorAll(".notice").length, 1);
-  assert.equal(a.$(".notice").parentElement.previousElementSibling, a.$("header.header"));
-  assert.match(a.$(".notice").textContent, /平台公告/);
+  assert.equal(a.d.querySelectorAll(".pinned-notice").length, 1);
+  assert.equal(a.d.querySelectorAll(".notice-routine").length, 1);
+  assert.match(a.$(".pinned-notice").textContent, /重要公告/);
+  assert.match(a.$(".pinned-notice").textContent, /置顶/);
   assert.match(
-    a.$(".notice").textContent,
-    /查询提示：物品名称、地点和登记编号均可检索/,
+    a.$(".pinned-notice").textContent,
+    /关于平台名称及访问地址调整的通知/,
+  );
+  assert.match(
+    a.$(".pinned-notice").textContent,
+    /新旧网址不同，请仔细甄别/,
+  );
+  assert.match(
+    a.$(".pinned-notice").textContent,
+    /旧网址已无相关资料留存，请勿访问/,
+  );
+  assert.equal(a.$(".pinned-body strong")?.textContent, "更名为");
+  assert.match(
+    a.$(".pinned-notice").textContent,
+    /万物寻回站更名为找回网/,
+  );
+  assert.doesNotMatch(
+    a.$(".pinned-notice").textContent,
+    /旧站访问地址仍沿用原平台名称/,
+  );
+  assert.equal(a.$(".pinned-notice a"), null);
+  assert.doesNotMatch(
+    a.$(".pinned-notice").textContent,
+    /wanwuxunhuizhan|zhaohuiwang/,
+  );
+  assert.ok(
+    a.$(".home-hero").compareDocumentPosition(a.$(".pinned-notice")) & 4,
+  );
+  assert.ok(
+    a.$(".pinned-notice").compareDocumentPosition(a.$(".notice-routine")) & 4,
+  );
+  assert.ok(
+    a.$(".pinned-notice").compareDocumentPosition(a.$(".results-area")) & 4,
   );
   const b = boot(t, "search", memory(), memory(), "?q=钱包");
-  assert.equal(b.d.querySelectorAll(".notice").length, 0);
+  assert.equal(b.d.querySelectorAll(".pinned-notice").length, 0);
+});
+test("主页展示找回网标题、宣言、公告与失物大厅入口", (t) => {
+  const a = boot(t, "index", memory(), memory(), "#home");
+  assert.match(a.$(".home-hero h1").textContent, /找回网/);
+  assert.match(
+    a.$(".hero-manifesto").textContent,
+    /让每一件遗失的物品，都有重新回家的机会/,
+  );
+  assert.match(
+    a.$(".home-hero .hero-copy").textContent,
+    /高效、可靠的失物寻回平台/,
+  );
+  assert.match(a.$(".pinned-notice").textContent, /万物寻回站/);
+  assert.match(a.$(".pinned-notice").textContent, /访问地址/);
+  assert.ok(a.$("[data-nav=all].hero-cta"));
+});
+test("主页只展示两件最近拾获，失物大厅展示全部登记且不重复", (t) => {
+  const a = boot(t, "index", memory(), memory(), "#home");
+  assert.equal(a.d.querySelectorAll("#results [data-item]").length, 2);
+  assert.equal(a.$("#hall-heading").hidden, true);
+  a.click("[data-nav=all]");
+  const ids = Array.from(
+    a.d.querySelectorAll("#results [data-item]"),
+    (node) => node.dataset.item,
+  );
+  assert.equal(ids.length, data.items.length);
+  assert.equal(new Set(ids).size, data.items.length);
+  assert.equal(a.$("#hall-heading").hidden, false);
+  assert.match(a.$("#hall-heading").textContent, /失物大厅/);
+  assert.match(
+    a.$("#hall-heading").textContent,
+    /所有已登记的遗失与拾获信息均可在此查询/,
+  );
+  assert.equal(a.$("#show-all").hidden, true);
+  a.click("[data-nav=home]");
+  assert.equal(a.d.querySelectorAll("#results [data-item]").length, 2);
+  assert.equal(a.$("#hall-heading").hidden, true);
 });
 test("首页提交搜索仍本地渲染，自动补全与小鹿回复互不覆盖", (t) => {
   const a = boot(t, "index", memory(), memory(), "#home");
@@ -1846,14 +1916,13 @@ test("首页提交搜索仍本地渲染，自动补全与小鹿回复互不覆�
   assert.match(a.$("#suggestions").textContent, /小鹿/);
   assert.equal(a.$("#suggestions [data-suggestion]"), null);
 });
-test("小鹿从第一次普通失物查询就出现，每次一句并可点击原句续读", (t) => {
+test("小鹿从钱包查询开始出现，每次一句并可点击原句续读", (t) => {
   const a = boot(t);
   a.click('#intro-skip');
-  a.search('相机');
+  a.search('钱包');
   assert.match(a.$('#suggestions').textContent, /我是小鹿/);
   assert.equal(a.d.querySelectorAll('.suggestion-response').length, 1);
-  assert.ok(a.$('#results .related-queries [data-search="旧馆站"]'));
-  assert.ok(a.$('[data-item="0810"]'));
+  assert.ok(a.$('[data-item="0816"]'));
   let messages = a.state().clues.filter((c) => c.id.startsWith('xiaolu-'));
   assert.equal(messages.length, 1);
   assert.deepEqual(Array.from(messages[0].body), ['我是小鹿，先替你查。']);
@@ -1865,13 +1934,16 @@ test("小鹿从第一次普通失物查询就出现，每次一句并可点击�
   assert.ok(!a.state().flags.includes('staff'));
   assert.equal(a.$('#application-panel').hidden, true);
 });
-test("小鹿前段可乱序交谈，多入口都能触发但不泄露员工谜底", (t) => {
-  for (const query of ['钱包', '钥匙', '证件', '雨伞', '门票', '胶卷']) {
-    const a = boot(t);
-    a.click('#intro-skip');
-    a.search(query);
-    assert.match(a.$('#suggestions').textContent, /我是小鹿/);
-  }
+test("小鹿前段只由钱包与剧情语境触发，普通物品关键词保持安静", (t) => {
+  const wallet = boot(t);
+  wallet.click('#intro-skip');
+  wallet.search('钱包');
+  assert.match(wallet.$('#suggestions').textContent, /我是小鹿/);
+  const quiet = boot(t);
+  quiet.click('#intro-skip');
+  quiet.search('相机');
+  assert.equal(quiet.$('#suggestions').hidden, true);
+  assert.equal(quiet.state().clues.filter((c) => c.id.startsWith('xiaolu-')).length, 0);
   const a = boot(t);
   a.click('#intro-skip');
   a.search('你在哪');
@@ -2335,7 +2407,7 @@ test("连续搜索只保留最后一次回应，不重复闪烁或收集", (t) =
   const a = boot(t, "index", memory());
   a.click("#intro-skip");
   a.search("钱包", { settle: false });
-  a.search("钥匙", { settle: false });
+  a.search("你是谁", { settle: false });
   a.flushWhisper();
   assert.equal(a.d.querySelectorAll("#suggestions .suggestion-response").length, 1);
   assert.equal(a.d.querySelectorAll(".signal-glitch.is-active").length, 1);

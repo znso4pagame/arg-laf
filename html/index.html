@@ -61,15 +61,6 @@
       </nav>
       <span class="header-note">遗失物品信息查询与登记服务</span>
     </header>
-    <div class="wrap">
-      <div class="notice">
-        <span class="notice-label">平台公告</span>
-        <p>
-          查询提示：物品名称、地点和登记编号均可检索。来源说明中的旧网页可以继续查阅。
-        </p>
-        <button data-nav="guide" aria-label="查看认领须知">↗</button>
-      </div>
-    </div>
     <button
       id="hint-panel-toggle"
       class="hint-control"
@@ -116,14 +107,24 @@
       </section>
     </aside>
     <main class="wrap">
-      <section class="hero" aria-labelledby="hero-title">
+      <section class="hero home-hero" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <div class="eyebrow">全国失物信息检索服务</div>
-          <h1 id="hero-title">寻找失物，从这里开始</h1>
-          <p>输入物品名称、拾获地点或登记编号，查询已经公开的失物信息。</p>
-          <span class="hero-serial"
-            >找回网信息中心 <span>资料索引：2024-03-14</span></span
-          >
+          <div class="eyebrow">找回网 · 全国失物信息聚合平台</div>
+          <h1 id="hero-title">找回网</h1>
+          <p class="hero-manifesto">
+            让每一件遗失的物品，都有重新回家的机会。
+          </p>
+          <p>
+            我们致力于建立一个高效、可靠的失物寻回平台，让遗失物品的信息得到妥善记录，让每一次寻找都有迹可循。
+          </p>
+          <div class="hero-actions">
+            <button class="hero-cta" type="button" data-nav="all">
+              进入失物大厅 <span aria-hidden="true">↗</span>
+            </button>
+            <span class="hero-serial"
+              >找回网信息中心 <span>资料索引：2024-03-14</span></span
+            >
+          </div>
         </div>
         <div class="hero-art">
           <div class="portal-bulletin">
@@ -134,6 +135,48 @@
             </p>
           </div>
         </div>
+      </section>
+      <section
+        id="hall-heading"
+        class="hall-heading"
+        aria-labelledby="hall-title"
+        hidden
+      >
+        <span class="eyebrow">LOST &amp; FOUND HALL</span>
+        <h1 id="hall-title">失物大厅</h1>
+        <p>所有已登记的遗失与拾获信息均可在此查询。</p>
+      </section>
+      <section
+        class="pinned-notice"
+        aria-labelledby="pinned-notice-title"
+      >
+        <div class="pinned-badge">
+          <strong>重要公告</strong><span>置顶</span>
+        </div>
+        <h2 id="pinned-notice-title">
+          关于平台名称及访问地址调整的通知
+        </h2>
+        <div class="pinned-body">
+          <p>
+            原「万物寻回站」现已正式更名为「找回网」，平台服务及相关资料已逐步迁移至新平台。
+          </p>
+          <p>新旧网址不同，请仔细甄别。</p>
+          <p>旧网址已无相关资料留存，请勿访问。</p>
+          <p>
+            万物寻回站<strong>更名为</strong>找回网，旨在更好地帮助失主找回遗失的心爱之物。
+          </p>
+        </div>
+      </section>
+      <section class="notice-routine" aria-label="站点公告">
+        <span class="notice-routine-label">站点公告</span>
+        <ul>
+          <li>
+            每周三 02:00–04:00 进行数据同步，期间部分历史登记可能暂时无法打开。
+          </li>
+          <li>
+            拾获登记请填写物品特征、拾获地点和登记编号；认领前请核对照片与描述。
+          </li>
+        </ul>
       </section>
       <section class="search-section" aria-labelledby="search-title">
         <div class="search-intro">
@@ -236,7 +279,7 @@
               <h2 id="results-title">最近拾获</h2>
             </div>
             <button id="show-all" class="text-link">
-              查看全部 <span>↗</span>
+              进入失物大厅 <span>↗</span>
             </button>
           </div>
           <div class="query-navigation" id="query-navigation" hidden>

@@ -2377,3 +2377,196 @@ html.is-glitching {
     max-height: calc(100vh - 52px);
   }
 }
+
+/* 主页企业门户与失物大厅视图 */
+.home-hero .hero-copy > p {
+  max-width: 560px;
+}
+.home-hero .hero-manifesto {
+  margin: 0 0 10px;
+  color: #1d5c8a;
+  font: 16px/1.85 "Songti SC", "SimSun", serif;
+  letter-spacing: 1px;
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 18px;
+}
+.hero-actions .hero-serial {
+  margin-top: 0;
+}
+.hero-cta {
+  padding: 9px 18px;
+  border: 1px solid #6f9bbd;
+  background: linear-gradient(#eef6fc, #cfe3f2);
+  box-shadow: inset 1px 1px #fff;
+  color: #1b5b8b;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+.hero-cta:hover {
+  background: linear-gradient(#f7fbff, #dcecf8);
+  color: #154f7a;
+}
+.hero-cta span {
+  padding-left: 10px;
+}
+.pinned-notice {
+  margin: 16px 0 0;
+  padding: 18px 24px 16px;
+  background: #fff8f3;
+  border: 1px solid #ddc3b4;
+  border-left: 6px solid #a63d24;
+  box-shadow: 2px 2px 0 #eadfd6;
+}
+.pinned-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.pinned-badge strong {
+  padding: 3px 10px;
+  background: #a63d24;
+  color: #fff;
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+.pinned-badge span {
+  padding: 2px 7px;
+  border: 1px solid #c98b74;
+  background: #fff;
+  color: #a63d24;
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+.pinned-notice h2 {
+  margin: 0 0 10px;
+  color: #7d2c18;
+  font-size: 21px;
+  font-weight: bold;
+  line-height: 1.5;
+  letter-spacing: 1px;
+}
+.pinned-body {
+  color: #51483f;
+  font-size: 12px;
+  line-height: 1.9;
+}
+.pinned-body p {
+  margin: 6px 0;
+}
+.pinned-body strong {
+  color: #93341e;
+  font-weight: bold;
+}
+.notice-routine {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border: 1px solid #dfe5ea;
+  background: #fbfcfd;
+  color: #7c8790;
+  font-size: 11px;
+}
+.notice-routine-label {
+  padding-right: 12px;
+  border-right: 1px solid #dfe5ea;
+  color: #8a96a0;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.notice-routine ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.notice-routine li {
+  position: relative;
+  padding-left: 10px;
+  line-height: 1.7;
+}
+.notice-routine li::before {
+  content: "·";
+  position: absolute;
+  left: 0;
+}
+.hall-heading {
+  margin: 16px 0 0;
+  padding: 20px 24px;
+  background: linear-gradient(110deg, #edf5fb, #f8fbfd);
+  border: 1px solid #c4d4e0;
+  border-left: 3px solid #4f87ae;
+}
+.hall-heading .eyebrow {
+  color: #61839d;
+  font: 10px Tahoma, Arial, sans-serif;
+  letter-spacing: 2px;
+}
+.hall-heading h1 {
+  margin: 6px 0 4px;
+  color: #1e527c;
+  font: 26px/1.4 "Songti SC", "SimSun", serif;
+  letter-spacing: 3px;
+}
+.hall-heading p {
+  margin: 0;
+  color: #617d91;
+  font-size: 12px;
+  line-height: 1.8;
+}
+body.view-all .home-hero,
+body.view-all .pinned-notice,
+body.view-all .notice-routine,
+body.view-all .sidebar,
+body.view-all .closing {
+  display: none;
+}
+body.view-all .content-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 760px) {
+  .home-hero .hero-manifesto {
+    font-size: 14px;
+  }
+  .pinned-notice {
+    padding: 14px 14px 12px;
+    border-left-width: 5px;
+  }
+  .pinned-notice h2 {
+    font-size: 17px;
+  }
+  .pinned-body {
+    font-size: 11px;
+    line-height: 1.85;
+  }
+  .notice-routine {
+    display: block;
+  }
+  .notice-routine-label {
+    display: inline-block;
+    padding-right: 0;
+    border-right: 0;
+  }
+  .notice-routine ul {
+    display: block;
+    margin-top: 4px;
+  }
+  .notice-routine li {
+    margin: 2px 0;
+  }
+  .hall-heading {
+    padding: 16px 18px;
+  }
+  .hall-heading h1 {
+    font-size: 22px;
+  }
+}
