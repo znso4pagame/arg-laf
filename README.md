@@ -4,7 +4,6 @@
 
 在线地址：
 - 找回网：https://znso4pagame.github.io/arg-laf/zhaohuiwang/
-- 万物寻回站（旧版，已停用）：https://znso4pagame.github.io/arg-laf/wanwuxunhuizhan/
 
 ## 站点地址
 
