@@ -190,6 +190,10 @@ function cabinet(t, local, session) {
   a.click("[data-tab=archive]");
   return a;
 }
+function traverse(a, direction) {
+  a.w.history[direction]();
+  for (let i = 0; i < 4; i++) a.tick();
+}
 function choose(a, side, value) {
   a.set("#compare-" + side, value);
   a.$("#compare-" + side).dispatchEvent(
@@ -233,12 +237,8 @@ test("完整调查在 Danny 同一网页中从游客升级员工，读档对照�
   assert.equal(main.$("[data-anomaly]"), null);
   main.search("胶卷");
   main.click('[data-item="0810"]');
-  assert.equal(
-    main.$(".source-details a").getAttribute("href"),
-    "danny.html#journal",
-  );
-  assert.equal(main.$(".source-details a").target, "_blank");
-  assert.equal(main.$(".source-details a").rel, "noopener");
+  assert.equal(main.$(".source-details a"), null);
+  assert.match(main.$(".source-details").textContent, /转录批次/);
   assert.equal(main.$(".source-details").open, false);
   const site = boot(t, "danny", local, session);
   assert.match(site.$("#permission-label").textContent, /游客/);
@@ -333,21 +333,43 @@ test("主页多种物品、同义词、地点、编号与描述可检索；入�
   assert.ok(a.$('[data-item="0807"]'));
   assert.ok(a.$('[data-item="0810"]'));
 });
-test("相机、证件套与票根各自保留同源入口，普通登记可记入已取得材料", (t) => {
+test("相机、证件套与票根的转录说明不再提供 Danny 网站入口", (t) => {
   const a = boot(t);
   a.click("#intro-skip");
   for (const id of ["0810", "0808", "0807"]) {
     a.search(id);
     a.click('[data-item="' + id + '"]');
-    assert.equal(
-      a.$(".source-details a").getAttribute("href"),
-      "danny.html#journal",
-    );
-    assert.equal(a.$(".source-details a").target, "_blank");
+    assert.equal(a.$(".source-details a"), null);
+    assert.match(a.$(".source-details").textContent, /转录批次/);
     a.click("#close-modal");
   }
   assert.equal(a.state().clues.filter((c) => c.id.startsWith("public-")).length, 3);
   assert.ok(!a.state().clues.some((x) => x.id === "anomaly"));
+});
+test("全部失物详情仍正常展示，且不再包含 Danny 网站入口", (t) => {
+  const a = boot(t);
+  a.click("#intro-skip");
+  assert.ok(data.items.every((item) => !("url" in item)));
+  for (const item of data.items) {
+    a.search(item.id);
+    const card = a.$('[data-item="' + item.id + '"]');
+    assert.ok(card, item.id);
+    assert.match(card.textContent, /待认领/);
+    a.click('[data-item="' + item.id + '"]');
+    const body = a.$("#modal-body");
+    assert.ok(body.textContent.includes(item.id), item.id);
+    assert.ok(body.textContent.includes(item.name), item.id);
+    assert.ok(body.textContent.includes(item.description), item.id);
+    if (item.image) {
+      const image = body.querySelector("img.detail-photo");
+      assert.ok(image, item.id);
+      assert.equal(image.getAttribute("src"), item.image);
+    }
+    assert.equal(body.querySelectorAll("a").length, 0, item.id + " 仍有链接");
+    assert.equal(body.querySelectorAll("[data-source]").length, 0);
+    assert.doesNotMatch(body.innerHTML, /danny\.html|dann-/);
+    a.click("#close-modal");
+  }
 });
 test("游客可乱序阅读多个主题，但搜索与直访都不泄漏员工材料", (t) => {
   const local = memory(),
@@ -498,20 +520,6 @@ test("未知地址不影响主页，已取得材料保留在本轮记录中", (t
   store.collect(data.files.trace);
   const a = boot(t, "index", local, memory(), "#legacy-route");
   assert.equal(a.state().clues.length, 3);
-});
-test("线索辅助默认关闭，手动开启且不会匹配尚未取得的档案", (t) => {
-  const a = boot(t);
-  a.click("#intro-skip");
-  a.set("#search", "钱包");
-  assert.equal(a.$("#clue-match").hidden, true);
-  a.click("#match-toggle");
-  assert.equal(a.$("#clue-match").hidden, false);
-  assert.match(a.$("#clue-match-results").textContent, /ABC/);
-  a.set("#search", "特殊认领附则");
-  assert.equal(a.$("#clue-match").hidden, true);
-  a.search("钱包");
-  assert.equal(a.$("[data-anomaly]"), null);
-  assert.ok(!a.state().clues.some((x) => x.id === "truth"));
 });
 test("输入法组词期间 Enter 不提交查询；提交后刷新保留查询", (t) => {
   const local = memory(),
@@ -780,29 +788,6 @@ test("物品分类有效且不会把分类按钮当成剧情入口", (t) => {
   a.click("[data-nav=all]");
   assert.ok(a.$("[data-nav=all]").classList.contains("active"));
 });
-test("小鹿回应按已取得材料和语境出现，同一语境不重复，终局后保持沉默", (t) => {
-  const local = memory(),
-    store = makeStore(local);
-  store.mark("staff");
-  store.collect(data.files.anomaly);
-  store.collect(data.files.draft);
-  const a = boot(t, "index", local);
-  a.click("#intro-skip");
-  a.search("小鹿");
-  assert.match(a.$("#suggestions").textContent, /我是小鹿/);
-  a.search("小鹿");
-  assert.equal(a.$("#suggestions").hidden, true);
-  a.search("Danny");
-  assert.match(a.$("#suggestions").textContent, /记录/);
-  store.mark("verified");
-  a.search("岗位");
-  assert.match(a.$("#suggestions").textContent, /你自己选/);
-  a.search("我的东西");
-  assert.equal(a.$("#suggestions").hidden, true);
-  store.finish("left");
-  a.search("小鹿");
-  assert.equal(a.$("#suggestions").hidden, true);
-});
 test("多个检索条件必须同时满足，旧存档字段也在已知范围检索", () => {
   const index = require("../search-index.js");
   const rows = index.matches("旧馆 相机", data.items);
@@ -838,59 +823,16 @@ test("多个检索条件必须同时满足，旧存档字段也在已知范围�
   );
 });
 
-test("查档来由、当前目标和来源衔接明确，开场不直接给出 Danny 入口", (t) => {
+test("开场保留旧馆站来由，页面不再出现目标说明", (t) => {
   const a = boot(t);
   assert.match(a.$("#intro-description").textContent, /旧馆站/);
-  assert.match(a.$("#journey-guide").textContent, /核对那份旧登记/);
-  assert.equal(a.$('#journey-guide a[href^="danny"]'), null);
+  assert.equal(a.$("#journey-guide"), null);
   a.click("#intro-skip");
-  a.click("#journey-guide [data-search]");
-  assert.equal(a.$("#search").value, "旧馆站");
+  a.search("旧馆站");
   assert.ok(a.$('[data-item="0810"]'));
   a.click('[data-item="0816"]');
-  assert.match(a.$("#journey-guide").textContent, /追查登记的移交来源/);
-  assert.equal(a.$('#journey-guide a[href^="danny"]'), null);
+  assert.equal(a.$("#journey-guide"), null);
 });
-test("员工目标明确列出两条并行线，实际读完对应原文才标记完成", (t) => {
-  const local = memory(),
-    session = memory(),
-    a = boot(t, "danny", local, session);
-  assert.match(a.$("#journey-guide").textContent, /确认 Danny 的访问身份/);
-  a.click("[data-tab=account]");
-  a.set("[name=account]", "danny.late");
-  a.set("[name=password]", "west1103");
-  a.submit("#login-form");
-  assert.equal(a.d.querySelectorAll(".journey-tasks li").length, 2);
-  assert.ok(
-    [...a.d.querySelectorAll(".journey-tasks small")].every(
-      (x) => x.textContent === "待核对",
-    ),
-  );
-  repair(a);
-  assert.equal(a.$(".journey-tasks li small").textContent, "已核对");
-  assert.match(a.$("#journey-guide a").getAttribute("href"), /#work/);
-  const b = boot(t, "danny", local, memory(), "#work");
-  assert.match(b.$("#journey-guide").textContent, /恢复员工身份/);
-});
-test("目标不通过查看提示解锁，不泄露未取得的凭证答案", () => {
-  const guide = require("../journey-guide.js"),
-    state = makeStore(memory()).read();
-  const start = guide.describe(state);
-  assert.equal(start.query, "旧馆站");
-  assert.ok(!JSON.stringify(start).includes("west1103"));
-  assert.equal(state.flags.length, 0);
-  state.clues.push(data.files.trace);
-  assert.equal(guide.describe(state).index, 2);
-  state.flags.push("staff", "timeline");
-  assert.equal(guide.describe(state).tasks[0].done, false);
-  state.clues.push(data.files.conversation);
-  assert.equal(guide.describe(state).tasks[0].done, true);
-  state.flags.push("verified");
-  assert.equal(guide.describe(state).url, "index.html#application");
-  state.ending = "left";
-  assert.equal(guide.describe(state).url, "index.html#home");
-});
-
 test("调查材料可以不同顺序查阅，绕过查询快照仍能在完整核验后作最后选择", (t) => {
   const local = memory(),
     session = memory(),
@@ -904,118 +846,15 @@ test("调查材料可以不同顺序查阅，绕过查询快照仍能在完整�
   assert.ok(!site.state().clues.some((x) => x.id === "anomaly"));
   const main = boot(t, "index", local, session, "#application");
   assert.equal(main.$("#application-panel").hidden, false);
-  assert.match(main.$("#suggestions").textContent, /你自己选/);
-  assert.equal(
-    main.$("#journey-guide a").getAttribute("href"),
-    "index.html#application",
-  );
 });
 
-test("当前目标的站内跳转立即生效，已核验后直接回到最终申请", (t) => {
-  const local = memory(),
-    store = makeStore(local);
-  store.mark("staff");
-  store.mark("verified");
-  store.collect(data.files.truth);
-  const a = boot(t, "index", local);
-  a.click("#intro-skip");
-  a.click('#journey-guide a[href="index.html#application"]');
-  assert.equal(a.$("#application-panel").hidden, false);
-});
-
-test("两条调查线可各自直接进入工具，同一栏目内跳转保留正在填写的柜号", (t) => {
-  const a = login(t, memory(), memory());
-  a.set("[name=code]", "5013");
-  const original = a.$("#cabinet-form");
-  a.click(".journey-tasks a[data-guide-focus=cabinet]");
-  assert.equal(a.d.activeElement, a.$(".cabinet-box"));
-  assert.equal(a.$("#cabinet-form"), original);
-  assert.equal(a.$("[name=code]").value, "5013");
-  a.click(".journey-tasks a[data-guide-focus=timeline]");
-  assert.equal(a.d.activeElement, a.$(".timeline-tool"));
-  assert.equal(a.$("[name=code]").value, "5013");
-});
-test("恢复会话但尚未阅读时，继续入口直接打开正文而非重新排序", (t) => {
+test("恢复会话后可通过深链接直接打开正文而非重新排序", (t) => {
   const local = memory(),
     session = memory();
   login(t, local, session);
   makeStore(local).mark("timeline");
-  const a = boot(t, "danny", local, session, "#work");
-  assert.equal(
-    a.$(".journey-actions>a").getAttribute("href"),
-    "danny.html#work--conversation",
-  );
-  a.click(".journey-actions>a");
+  const a = boot(t, "danny", local, session, "#work--conversation");
   assert.match(a.$("#reading-pane").textContent, /修复的查询会话/);
-  assert.equal(a.$(".journey-tasks small").textContent, "已核对");
-  assert.equal(a.$(".journey-actions>a").dataset.guideFocus, "cabinet");
-});
-test("游客取得必要的公开材料后目标转向登录，无关登记不冒充来源进度", (t) => {
-  const local = memory(),
-    store = makeStore(local);
-  store.collect({
-    id: "public-0813",
-    title: "校园卡",
-    fields: [["地点", "大学路 · 站台"]],
-    url: "index.html#search",
-  });
-  const guide = require("../journey-guide.js");
-  assert.equal(guide.describe(store.read()).index, 0);
-  for (const key of ["trace", "roster", "it-note", "rain", "door-back"])
-    store.collect(data.files[key]);
-  const a = boot(t, "danny", local);
-  assert.equal(
-    a.$(".journey-actions>a").getAttribute("href"),
-    "danny.html#account",
-  );
-  a.click(".journey-actions>a");
-  assert.ok(a.$("#login-form"));
-  assert.equal(a.d.activeElement, a.$("#login-form"));
-  assert.ok(!a.state().flags.includes("staff"));
-});
-test("完成核验的玩家在游客会话下仍能回主站决定，不被要求重复登录", (t) => {
-  const local = memory(),
-    store = makeStore(local);
-  store.mark("staff");
-  store.mark("verified");
-  const a = boot(t, "danny", local, memory(), "#work");
-  assert.equal(
-    a.$(".journey-actions>a").getAttribute("href"),
-    "index.html#application",
-  );
-  assert.match(a.$("#journey-guide").textContent, /作最后决定/);
-  assert.equal(a.$("[data-read=night]"), null);
-});
-test("从私有材料深链接进入，游客登录后返回请求的原文", (t) => {
-  const local = memory(),
-    session = memory(),
-    store = makeStore(local);
-  store.mark("staff");
-  store.collect(data.files.plan);
-  const a = boot(t, "danny", local, session, "#work--plan");
-  assert.equal(a.$("#reading-pane"), null);
-  a.click(".journey-actions>a");
-  a.set("[name=account]", "danny.late");
-  a.set("[name=password]", "west1103");
-  a.submit("#login-form");
-  assert.equal(a.w.location.hash, "#work--plan");
-  assert.equal(a.$("#reading-pane").hidden, false);
-  assert.match(a.$("#reading-pane").textContent, /3 号厅楼层图/);
-});
-test("目标说明阅读时自动收紧，手动展开与查阅脉络在换材料后保留", (t) => {
-  const a = boot(t, "danny");
-  a.click("[data-read=rain]");
-  assert.ok(a.$("#journey-guide").classList.contains("is-compact"));
-  a.click("[data-guide-toggle]");
-  assert.ok(!a.$("#journey-guide").classList.contains("is-compact"));
-  assert.equal(
-    a.$("[data-guide-toggle]").getAttribute("aria-expanded"),
-    "true",
-  );
-  a.$(".journey-path").open = true;
-  a.click("[data-read=tea]");
-  assert.ok(!a.$("#journey-guide").classList.contains("is-compact"));
-  assert.equal(a.$(".journey-path").open, true);
 });
 test("其他窗口更新记录不清空登录输入，口令不进入存档", (t) => {
   const local = memory(),
@@ -1068,38 +907,6 @@ test("跨窗口重新开始仍会立即撤回当前私有阅读权限", (t) => {
   assert.match(a.$("#site-main").textContent, /本轮调查尚未开始/);
 });
 
-test("从主站打开继续入口会定位到 Danny 的指定工具而不只是栏目顶部", (t) => {
-  const local = memory(),
-    session = memory();
-  login(t, local, session);
-  const main = boot(t, "index", local, session);
-  const href = main
-    .$(".journey-tasks a[data-guide-focus=cabinet]")
-    .getAttribute("href");
-  assert.equal(href, "danny.html#work--tool-cabinet");
-  const site = boot(t, "danny", local, session, href.slice(href.indexOf("#")));
-  assert.equal(site.d.activeElement, site.$(".cabinet-box"));
-  assert.ok(!site.state().flags.includes("cabinet"));
-});
-test("材料深链接与工具深链接在登录恢复后都定位到请求的位置", (t) => {
-  const local = memory(),
-    session = memory();
-  makeStore(local).mark("staff");
-  const a = boot(t, "danny", local, session, "#work--tool-timeline");
-  a.click(".journey-actions>a");
-  a.set("[name=account]", "danny.late");
-  a.set("[name=password]", "west1103");
-  a.submit("#login-form");
-  assert.equal(a.w.location.hash, "#work--tool-timeline");
-  assert.equal(a.d.activeElement, a.$(".timeline-tool"));
-  const b = boot(t, "danny", local, session, "#work--plan");
-  assert.equal(b.d.activeElement, b.$("#reading-pane"));
-});
-
-function traverse(a, direction) {
-  a.w.history[direction]();
-  for (let i = 0; i < 4; i++) a.tick();
-}
 test("History API 后退与前进恢复各次查询，不制造新查询", (t) => {
   const a = boot(t);
   a.click("#intro-skip");
@@ -1129,20 +936,6 @@ test("首页与失物大厅地址和选中导航一致，后退不会恢复过�
   const b = boot(t, "index", local, memory(), "#home");
   assert.equal(b.$("#search").value, "");
   assert.equal(b.state().lastQuery, "");
-});
-test("Danny 同栏目工具前进后退只改变位置，不重建正在填写的柜号", (t) => {
-  const a = login(t, memory(), memory());
-  a.set("[name=code]", "未提交柜号");
-  const form = a.$("#cabinet-form");
-  a.click(".journey-tasks a[data-guide-focus=cabinet]");
-  a.click(".journey-tasks a[data-guide-focus=timeline]");
-  traverse(a, "back");
-  assert.equal(a.d.activeElement, a.$(".cabinet-box"));
-  assert.equal(a.$("#cabinet-form"), form);
-  assert.equal(a.$("[name=code]").value, "未提交柜号");
-  traverse(a, "forward");
-  assert.equal(a.d.activeElement, a.$(".timeline-tool"));
-  assert.equal(a.$("[name=code]").value, "未提交柜号");
 });
 test("材料前后查阅保留同栏目工具草稿，收起后回到目录", (t) => {
   const a = login(t, memory(), memory());
@@ -1357,17 +1150,14 @@ test("有重复关键词的历史记录按原次序恢复，不错误跳到第�
   a.click("#query-back");
   assert.equal(a.$("#search").value, "耳机");
 });
-test("注销会清除打开的提示与临时通知，开场目标固定为钱包", (t) => {
+test("注销会清除临时通知，开场目标固定为钱包", (t) => {
   const a = boot(t);
   a.submit("#intro-form");
-  a.click("#hint-toggle");
   a.search("钱包");
   a.click('[data-item="0816"]');
   a.click("#close-modal");
   a.click("[data-reset-game]");
   a.click("#confirm-reset");
-  assert.equal(a.$("#hint-content").hidden, true);
-  assert.equal(a.$("#hint-body").textContent, "");
   assert.equal(a.$("#toast").hidden, true);
   assert.equal(a.$("#intro").open, true);
   assert.equal(a.$("#intro-item"), null);
@@ -1462,7 +1252,6 @@ test("注销后完成开场会解开其他游客窗口的重开提示，无须�
   site.w.dispatchEvent(new site.w.StorageEvent("storage", { key: store.key }));
   assert.ok(site.$("[data-read=rain]"));
   assert.ok(site.state().clues.some((x) => x.id === "trace"));
-  assert.match(site.$("#journey-guide").textContent, /确认 Danny 的访问身份/);
 });
 test("空格登记不会生成空白物品，错误字段保留在表单中并可继续修正", (t) => {
   const a = boot(t);
@@ -1483,21 +1272,6 @@ test("空格登记不会生成空白物品，错误字段保留在表单中并�
   assert.equal(a.state().registrations.length, 1);
   assert.equal(a.state().registrations[0].name, "手电");
   assert.equal(a.$("#modal").open, false);
-});
-test("另一窗口关闭线索辅助后，当前开关与提示立即同步且不提交搜索", (t) => {
-  const local = memory(),
-    a = boot(t, "index", local);
-  a.click("#intro-skip");
-  a.set("#search", "钱包");
-  a.click("#match-toggle");
-  assert.equal(a.$("#clue-match").hidden, false);
-  makeStore(local).update((s) => (s.settings.assist = false));
-  a.w.dispatchEvent(
-    new a.w.StorageEvent("storage", { key: a.w.ZHAOHUI_JOURNEY.key }),
-  );
-  assert.equal(a.$("#match-toggle").getAttribute("aria-pressed"), "false");
-  assert.equal(a.$("#clue-match").hidden, true);
-  assert.equal(a.state().lastQuery, "");
 });
 test("旧轮次的确认不能结束新一轮，即使新一轮已经重新取得员工身份", () => {
   const store = makeStore(memory());
@@ -1758,7 +1532,6 @@ test("普通自动补全只列数据建议，点击建议仅填入搜索框而�
   assert.equal(a.state().searchHistory.length, before);
   assert.equal(a.$("#suggestions").hidden, true);
   assert.equal(a.$("#suggestions").textContent, "");
-  assert.equal(a.$("#xiaolu-message").hidden, true);
 });
 test("独立结果页可直接打开与刷新，顶部搜索框保留查询并可再次提交", (t) => {
   const a = boot(
@@ -1779,22 +1552,18 @@ test("独立结果页可直接打开与刷新，顶部搜索框保留查询并�
   const b = boot(t, "search", memory(), memory(), "?q=%E9%92%B1%E5%8C%85");
   assert.equal(b.$("#search").value, "钱包");
 });
-test("结果页小鹿回复独立于自动补全，未触发时保持隐藏", (t) => {
+test("结果页小鹿只在钱包查询出现，其他查询保持隐藏", (t) => {
   const local = memory();
-  const a = boot(t, "search", local, memory(), "?q=" + encodeURIComponent("小鹿"));
+  const a = boot(t, "search", local, memory(), "?q=" + encodeURIComponent("钱包"));
   a.flushWhisper();
-  assert.equal(a.$("#xiaolu-message").hidden, false);
-  assert.match(a.$("#xiaolu-message").textContent, /小鹿/);
-  assert.equal(a.$("#suggestions").hidden, true);
-  assert.equal(a.$("#suggestions").textContent, "");
-  const b = boot(
-    t,
-    "search",
-    local,
-    memory(),
-    "?q=" + encodeURIComponent("完全不相关的字符串"),
-  );
-  assert.equal(b.$("#xiaolu-message").hidden, true);
+  assert.equal(a.$("#suggestions").hidden, false);
+  assert.match(a.$("#suggestions").textContent, /救。。。我-- 旧--网站。。 dann-/);
+  assert.equal(a.$("#suggestions .suggestion-response").tagName, "DIV");
+  for (const query of ["小鹿", "旧站", "万物寻回站", "完全不相关的字符串"]) {
+    const b = boot(t, "search", local, memory(), "?q=" + encodeURIComponent(query));
+    b.flushWhisper();
+    assert.equal(b.$("#suggestions").hidden, true, query);
+  }
 });
 test("结果页无匹配显示旧式 404 与重新搜索和返回入口", (t) => {
   const a = boot(
@@ -1809,20 +1578,14 @@ test("结果页无匹配显示旧式 404 与重新搜索和返回入口", (t) =>
   assert.ok(a.$('#results .not-found-actions a[href="search.html"]'));
   assert.ok(a.$('#results .not-found-actions a[href="index.html"]'));
 });
-test("首页 Hint 收纳本次查档与检索帮助，且只显示一份", (t) => {
-  const a = boot(t, "index", memory(), memory(), "#home");
-  assert.equal(a.$("#hint-panel").hidden, true);
-  assert.equal(a.d.querySelectorAll("#journey-guide").length, 1);
-  assert.equal(a.d.querySelectorAll("#field-guide").length, 1);
-  assert.ok(a.$("#hint-guide-slot #journey-guide"));
-  assert.ok(a.$("#hint-panel #field-guide"));
-  assert.equal(a.$("#hint-panel-toggle").getAttribute("aria-expanded"), "false");
-  a.click("#hint-panel-toggle");
-  assert.equal(a.$("#hint-panel").hidden, false);
-  assert.equal(a.$("#hint-panel-toggle").getAttribute("aria-expanded"), "true");
-  a.click("#hint-panel-close");
-  assert.equal(a.$("#hint-panel").hidden, true);
-  assert.equal(a.$("#hint-panel-toggle").getAttribute("aria-expanded"), "false");
+test("首页和结果页不再显示 Hint 提示入口", (t) => {
+  for (const page of ["index", "search"]) {
+    const a = boot(t, page, memory(), memory(), page === "search" ? "?q=" : "");
+    assert.equal(a.$("#hint-panel"), null, page);
+    assert.equal(a.$("#hint-panel-toggle"), null, page);
+    assert.equal(a.$("#field-guide"), null, page);
+    assert.equal(a.d.querySelectorAll("#journey-guide").length, 0, page);
+  }
 });
 test("置顶公告独立于普通公告，位于主页标题之后且不含旧站链接", (t) => {
   const a = boot(t, "index", memory(), memory(), "#home");
@@ -1886,6 +1649,11 @@ test("主页展示找回网标题、宣言、公告与失物大厅入口", (t) =
 test("主页只展示两件最近拾获，失物大厅展示全部登记且不重复", (t) => {
   const a = boot(t, "index", memory(), memory(), "#home");
   assert.equal(a.d.querySelectorAll("#results [data-item]").length, 2);
+  assert.deepEqual(
+    Array.from(a.d.querySelectorAll("#results [data-item]"), (x) => x.dataset.item),
+    ["0811", "0815"],
+  );
+  assert.equal(a.$('[data-item="0816"]'), null);
   assert.equal(a.$("#hall-heading").hidden, true);
   a.click("[data-nav=all]");
   const ids = Array.from(
@@ -1913,98 +1681,90 @@ test("首页提交搜索仍本地渲染，自动补全与小鹿回复互不覆�
   a.submit("#search-form");
   a.flushWhisper();
   assert.ok(a.$('[data-item="0816"]'));
-  assert.match(a.$("#suggestions").textContent, /小鹿/);
+  assert.match(
+    a.$("#suggestions").textContent,
+    /救。。。我-- 旧--网站。。 dann-/,
+  );
   assert.equal(a.$("#suggestions [data-suggestion]"), null);
 });
-test("小鹿从钱包查询开始出现，每次一句并可点击原句续读", (t) => {
+test("小鹿第一次联系只在钱包搜索后出现一句中断的消息", (t) => {
   const a = boot(t);
   a.click('#intro-skip');
   a.search('钱包');
-  assert.match(a.$('#suggestions').textContent, /我是小鹿/);
+  assert.match(
+    a.$('#suggestions').textContent,
+    /救。。。我-- 旧--网站。。 dann-/,
+  );
   assert.equal(a.d.querySelectorAll('.suggestion-response').length, 1);
+  assert.equal(a.$('#suggestions .suggestion-response').tagName, 'DIV');
+  assert.equal(a.$('#suggestions button.suggestion-response'), null);
   assert.ok(a.$('[data-item="0816"]'));
-  let messages = a.state().clues.filter((c) => c.id.startsWith('xiaolu-'));
+  const messages = a.state().clues.filter((c) => c.id.startsWith('xiaolu-'));
   assert.equal(messages.length, 1);
-  assert.deepEqual(Array.from(messages[0].body), ['我是小鹿，先替你查。']);
-  a.click('#suggestions .suggestion-response');
-  assert.match(a.$('#suggestions').textContent, /别只对名称/);
-  a.click('#suggestions .suggestion-response');
-  assert.match(a.$('#suggestions').textContent, /慢慢查/);
-  assert.equal(a.state().clues.filter((c) => c.id.startsWith('xiaolu-')).length, 3);
+  assert.deepEqual(Array.from(messages[0].body), [
+    '救。。。我-- 旧--网站。。 dann-',
+  ]);
+  a.search('钱包');
+  assert.equal(
+    a.state().clues.filter((c) => c.id.startsWith('xiaolu-')).length,
+    1,
+  );
+  assert.equal(a.$('#suggestions').hidden, true);
+  assert.equal(a.$('#suggestions').textContent, '');
   assert.ok(!a.state().flags.includes('staff'));
   assert.equal(a.$('#application-panel').hidden, true);
 });
-test("小鹿前段只由钱包与剧情语境触发，普通物品关键词保持安静", (t) => {
+test("失物进展的回复线已移除，不再出现还在查一类消息", (t) => {
+  const local = memory();
+  const a = boot(t, "index", local);
+  a.click("#intro-skip");
+  a.search("钱包");
+  assert.match(a.$("#suggestions").textContent, /救。。。我-- 旧--网站。。 dann-/);
+  a.search("我的东西");
+  assert.equal(a.$("#suggestions").hidden, true);
+  a.search("钱包");
+  assert.equal(a.$("#suggestions").hidden, true);
+  makeStore(local).mark("staff");
+  a.search("钱包");
+  assert.equal(a.$("#suggestions").hidden, true);
+  assert.equal(
+    a.state().clues.filter((c) => c.id.startsWith("xiaolu-")).length,
+    1,
+  );
+});
+test("小鹿只在钱包查询出现，其他关键词与旧站词保持安静", (t) => {
   const wallet = boot(t);
   wallet.click('#intro-skip');
   wallet.search('钱包');
-  assert.match(wallet.$('#suggestions').textContent, /我是小鹿/);
+  assert.match(
+    wallet.$('#suggestions').textContent,
+    /救。。。我-- 旧--网站。。 dann-/,
+  );
   const quiet = boot(t);
   quiet.click('#intro-skip');
-  quiet.search('相机');
-  assert.equal(quiet.$('#suggestions').hidden, true);
-  assert.equal(quiet.state().clues.filter((c) => c.id.startsWith('xiaolu-')).length, 0);
-  const a = boot(t);
-  a.click('#intro-skip');
-  a.search('你在哪');
-  assert.match(a.$('#suggestions').textContent, /B3/);
-  a.search('你是谁');
-  assert.match(a.$('#suggestions').textContent, /我叫小鹿/);
-  a.search('小鹿');
-  assert.match(a.$('#suggestions').textContent, /只有我/);
-  a.search('你是谁');
-  assert.match(a.$('#suggestions').textContent, /建议里/);
-  a.search('客服');
-  assert.equal(a.$('#suggestions').hidden, true);
-  a.search('我要关了');
-  assert.match(a.$('#suggestions').textContent, /别关/);
-  a.search('帮帮我');
-  assert.match(a.$('#suggestions').textContent, /看到我/);
-  assert.doesNotMatch(a.state().clues.map((c) => c.body.join('')).join(''), /west1103|danny\.late|5003|你就是下一个|岗位职责/);
-  for (const query of ['系统', '算法', '天气']) {
-    a.search(query);
-    assert.equal(a.$('#suggestions').hidden, true);
+  for (const query of [
+    '相机',
+    '你在哪',
+    '你是谁',
+    '小鹿',
+    '客服',
+    '我要关了',
+    '帮帮我',
+    '旧站',
+    '万物寻回站',
+    'Danny',
+    '系统',
+    '算法',
+    '天气',
+  ]) {
+    quiet.search(query);
+    assert.equal(quiet.$('#suggestions').hidden, true, query);
   }
+  assert.equal(
+    quiet.state().clues.filter((c) => c.id.startsWith('xiaolu-')).length,
+    0,
+  );
 });
-test("前段续读跨刷新保留，新证据改变回应，终局后沉默且注销可重玩", (t) => {
-  const local = memory(), a = boot(t, 'index', local);
-  a.click('#intro-skip');
-  a.search('你是谁');
-  const before = a.state().clues.length;
-  const b = boot(t, 'index', local, memory(), '#search');
-  assert.equal(b.state().clues.length, before);
-  b.search('你是谁');
-  assert.match(b.$('#suggestions').textContent, /只有我/);
-  makeStore(local).collect(data.files.trace);
-  b.search('你是谁');
-  assert.match(b.$('#suggestions').textContent, /你还记得/);
-  b.search('Danny');
-  assert.match(b.$('#suggestions').textContent, /你回来了/);
-  makeStore(local).mark('staff');
-  makeStore(local).finish('left');
-  b.w.dispatchEvent(new b.w.StorageEvent('storage', { key: b.w.ZHAOHUI_JOURNEY.key }));
-  assert.equal(b.$('#suggestions').hidden, true);
-  b.search('小鹿');
-  assert.equal(b.$('#suggestions').hidden, true);
-  b.click('#reset'); b.click('#confirm-reset'); b.click('#intro-skip');
-  b.search('钱包');
-  assert.match(b.$('#suggestions').textContent, /我是小鹿/);
-});
-
-test("回退查询与原地返回不会替玩家消耗小鹿下一句", (t) => {
-  const a = boot(t);
-  a.click('#intro-skip');
-  a.search('你是谁');
-  a.search('你在哪');
-  const before = a.state().clues.length;
-  a.click('#query-back');
-  assert.equal(a.state().clues.length, before);
-  assert.equal(a.state().clues.length, before);
-  a.search('你是谁');
-  assert.match(a.$('#suggestions').textContent, /只有我/);
-});
-
-
 test("成就：首次访问持久化，完整展示后刷新不再重复弹出", (t) => {
   const local = memory();
   const a = boot(t, "index", local);
@@ -2063,7 +1823,6 @@ test("成就：主站搜索、转录说明、旧网页与公开登记打开在�
   details.open = true;
   details.dispatchEvent(new a.w.Event("toggle"));
   assert.ok(a.w.AchievementSystem.isUnlocked("found-transcript"));
-  a.click(".source-details [data-source]");
   assert.ok(a.w.AchievementSystem.isUnlocked("old-archive"));
   a.$("#modal").close();
   a.click('[data-item="0810"]');
@@ -2083,7 +1842,7 @@ test("成就：游客区、员工登录、旧柜与原件副本核对接线在�
   assert.ok(site.w.AchievementSystem.isUnlocked("original-copy"));
 });
 
-test("成就：两种终局确认与线索辅助在成功分支触发", (t) => {
+test("成就：两种终局确认在成功分支触发", (t) => {
   function readyStore(local) {
     const s = boot(t, "index", local).w.ZHAOHUI_JOURNEY;
     s.update((state) => {
@@ -2095,9 +1854,6 @@ test("成就：两种终局确认与线索辅助在成功分支触发", (t) => {
   const signed = memory();
   readyStore(signed);
   const a = boot(t, "index", signed, memory(), "#application");
-  a.set("#match-toggle", "");
-  a.click("#match-toggle");
-  assert.ok(a.w.AchievementSystem.isUnlocked("clue-assist"));
   a.set("#claim-form [name=name]", "测试者");
   a.submit("#claim-form");
   a.click("#confirm-choice");
@@ -2307,12 +2063,11 @@ test("开场固定寻找钱包：没有目标输入框，直接告知目标", (t
   assert.doesNotMatch(a.$("#intro").textContent, /你想找回什么/);
   assert.match(a.$("#intro").textContent, /钱包/);
   assert.match(a.$("#intro-form button").textContent, /钱包/);
-  assert.equal(a.$("#search-objective").hidden, false);
-  assert.equal(a.$("#objective-name").textContent, "钱包");
+  assert.equal(a.$("#search-objective"), null);
+  assert.equal(a.$("#objective-name"), null);
   a.submit("#intro-form");
   assert.equal(a.state().goal, "钱包");
   assert.ok(a.state().introduced);
-  assert.equal(a.$("#objective-name").textContent, "钱包");
 });
 
 test("搜索其他物品不会改变固定目标，钱包仍是唯一目标", (t) => {
@@ -2322,7 +2077,6 @@ test("搜索其他物品不会改变固定目标，钱包仍是唯一目标", (t
   assert.equal(a.state().goal, "钱包");
   a.search("耳机");
   assert.equal(a.state().goal, "钱包");
-  assert.equal(a.$("#objective-name").textContent, "钱包");
 });
 
 test("旧存档里的自定义寻找目标读取时归一为钱包", (t) => {
@@ -2335,7 +2089,6 @@ test("旧存档里的自定义寻找目标读取时归一为钱包", (t) => {
   assert.equal(store.read().goal, "钱包");
   const a = boot(t, "index", local);
   assert.equal(a.state().goal, "钱包");
-  assert.equal(a.$("#objective-name").textContent, "钱包");
 });
 
 test("随身拾获物支线已移除：无入口、无数据、无残留存档接口", (t) => {
@@ -2379,7 +2132,10 @@ test("小鹿回复在搜索后等待 1.5 秒，并触发一次克制的信号干
   assert.equal(a.d.querySelectorAll(".signal-glitch").length, 0);
   assert.equal(a.state().clues.filter((c) => c.id.startsWith("xiaolu-")).length, 0);
   a.flushWhisper();
-  assert.match(a.$("#suggestions").textContent, /小鹿/);
+  assert.match(
+    a.$("#suggestions").textContent,
+    /救。。。我-- 旧--网站。。 dann-/,
+  );
   assert.equal(a.d.querySelectorAll(".signal-glitch.is-active").length, 1);
   assert.equal(a.d.querySelectorAll(".glitch-flash").length, 1);
   assert.equal(a.d.querySelectorAll(".glitch-scanlines").length, 1);
@@ -2390,6 +2146,7 @@ test("小鹿回复在搜索后等待 1.5 秒，并触发一次克制的信号干
   assert.equal(a.state().clues.filter((c) => c.id.startsWith("xiaolu-")).length, 1);
   a.tick();
   assert.equal(a.d.querySelectorAll(".signal-glitch.is-active").length, 0);
+  assert.equal(a.d.querySelectorAll(".signal-glitch.is-soft").length, 1);
   assert.equal(a.d.body.getAttribute("style") || "", "");
 });
 
@@ -2401,17 +2158,6 @@ test("没有小鹿回复的搜索不触发闪烁，也不留下待处理标记",
   assert.equal(a.$("#suggestions").textContent, "");
   assert.equal(a.d.querySelectorAll(".signal-glitch").length, 0);
   assert.equal(a.session.getItem("zhaohui-xiaolu-pending"), null);
-});
-
-test("连续搜索只保留最后一次回应，不重复闪烁或收集", (t) => {
-  const a = boot(t, "index", memory());
-  a.click("#intro-skip");
-  a.search("钱包", { settle: false });
-  a.search("你是谁", { settle: false });
-  a.flushWhisper();
-  assert.equal(a.d.querySelectorAll("#suggestions .suggestion-response").length, 1);
-  assert.equal(a.d.querySelectorAll(".signal-glitch.is-active").length, 1);
-  assert.equal(a.state().clues.filter((c) => c.id.startsWith("xiaolu-")).length, 1);
 });
 
 test("跨页搜索用待处理标记接着等待剩余时间", (t) => {
@@ -2434,10 +2180,13 @@ test("跨页搜索用待处理标记接着等待剩余时间", (t) => {
     session,
     "?q=" + encodeURIComponent("钱包"),
   );
-  assert.equal(a.$("#xiaolu-message").hidden, true);
+  assert.equal(a.$("#suggestions").hidden, true);
   a.flushWhisper();
-  assert.equal(a.$("#xiaolu-message").hidden, false);
-  assert.match(a.$("#xiaolu-message").textContent, /小鹿/);
+  assert.equal(a.$("#suggestions").hidden, false);
+  assert.match(
+    a.$("#suggestions").textContent,
+    /救。。。我-- 旧--网站。。 dann-/,
+  );
   assert.equal(a.session.getItem("zhaohui-xiaolu-pending"), null);
 });
 
@@ -2451,7 +2200,10 @@ test("减少动态效果时保留回复，只显示轻微提醒", (t) => {
   const a = boot(t, "index", local);
   a.search("钱包", { settle: false });
   a.flushWhisper();
-  assert.match(a.$("#suggestions").textContent, /小鹿/);
+  assert.match(
+    a.$("#suggestions").textContent,
+    /救。。。我-- 旧--网站。。 dann-/,
+  );
   assert.equal(a.d.querySelectorAll(".signal-glitch.is-active").length, 0);
   assert.equal(a.d.querySelectorAll(".signal-glitch.is-soft").length, 1);
   assert.equal(a.d.querySelectorAll(".glitch-rgb").length, 0);
@@ -2467,7 +2219,10 @@ test("音频初始化失败时搜索与回复仍然正常", (t) => {
   };
   a.search("钱包", { settle: false });
   a.flushWhisper();
-  assert.match(a.$("#suggestions").textContent, /小鹿/);
+  assert.match(
+    a.$("#suggestions").textContent,
+    /救。。。我-- 旧--网站。。 dann-/,
+  );
 });
 
 test("主导航只包含现有入口", (t) => {
@@ -2476,21 +2231,4 @@ test("主导航只包含现有入口", (t) => {
     Array.from(a.d.querySelectorAll(".nav"), (b) => b.textContent.trim().replace(/\s*↗$/, "")),
     ["首页", "失物大厅", "拾物登记", "认领须知", "注销"],
   );
-});
-
-test("小鹿提示旧站名与地址规律，但不写出旧站地址", () => {
-  const xiaolu = require("../xiaolu.js");
-  const state = { ending: "", clues: [], flags: [] };
-  const lines = [];
-  for (let i = 0; i < 3; i++) {
-    const reply = xiaolu.next(i === 0 ? "万物寻回站" : lines[i - 1], state);
-    assert.ok(reply, "第 " + (i + 1) + " 句");
-    assert.equal(reply.context, "legacy");
-    state.clues.push({ id: reply.id, title: "", summary: "" });
-    lines.push(reply.text);
-  }
-  assert.match(lines[0], /旧站/);
-  assert.match(lines[1], /万物寻回站/);
-  assert.match(lines[2], /拼音/);
-  assert.ok(!lines.join("").includes("wanwuxunhuizhan"));
 });

@@ -30,8 +30,8 @@
     toastTimer,
     navigationStamp = "";
   const searchPage = document.body.dataset.page === "search";
-  // 小鹿的回复独立于自动补全；老页面若缺失回复区域则保留旧容器兼容。
-  const responseTarget = () => $("#xiaolu-message") || $("#suggestions");
+  // 小鹿的回复与普通自动补全共用同一区域，看起来就是一条搜索建议。
+  const responseTarget = () => $("#suggestions");
   const has = (id) => store.read().clues.some((c) => c.id === id);
   const unlockAchievement = (id) => window.AchievementSystem?.unlock(id);
   function toast(message) {
@@ -60,22 +60,8 @@
         ? "已减少动态效果"
         : "减少动态效果";
     }
-    let guide = $("#journey-guide");
-    if (!guide) {
-      guide = document.createElement("section");
-      guide.id = "journey-guide";
-      guide.className = "journey-guide";
-      guide.setAttribute("aria-label", "当前调查目标");
-      const slot = $("#hint-guide-slot");
-      if (slot) slot.append(guide);
-      else $(".content-grid").before(guide);
-    }
-    window.ZHAOHUI_GUIDE.render(guide, s, { page: "main" });
     $("#staff-count").textContent =
       s.ending === "left" ? "本站员工：0" : "本站员工：1";
-    $("#search-objective").hidden = !s.goal || !!s.ending;
-    $("#objective-name").textContent = s.goal;
-    $("#ask-property").hidden = true;
     document.querySelectorAll(".nav").forEach((b) => {
       b.classList.toggle("active", b.dataset.nav === currentNav);
     });
@@ -119,13 +105,6 @@
     node.hidden = false;
     motion.enter(node, { items: "button" });
   }
-  function closeHint() {
-    const panel = $("#hint-panel"),
-      toggle = $("#hint-panel-toggle");
-    if (!panel) return;
-    panel.hidden = true;
-    toggle?.setAttribute("aria-expanded", "false");
-  }
   function syncQueryUrl(query, { replace = false } = {}) {
     if (!searchPage) return;
     const encoded = "?q=" + encodeURIComponent(query);
@@ -140,136 +119,20 @@
       history.replaceState(state, "", url);
     else history.pushState(state, "", url);
   }
-  function clearMatch() {
-    $("#clue-match").hidden = true;
-    $("#clue-match-results").replaceChildren();
-  }
-  function matchInput(query, { submitted = false } = {}) {
-    clearMatch();
-    const s = store.read();
-    if (!s.settings.assist || s.ending || !matcher.fold(query)) return;
-    const candidates = [
-      ...data.items.map((x) => ({
-        key: x.name,
-        label: x.name,
-        forms: [x.type, ...(x.keywords || [])],
-        query: x.type,
-      })),
-      ...s.clues.map((x) => ({
-        key: x.id,
-        label: x.title,
-        forms: [x.id],
-        query: x.title,
-      })),
-    ];
-    const results = matcher.rank(query, candidates);
-    if (!results.length) {
-      if (submitted) {
-        $("#clue-match").hidden = false;
-        $("#clue-match-results").innerHTML =
-          '<p class="clue-match-status">暂无接近的已知材料，可以换个说法再查。</p>';
-      }
-      return;
-    }
-    $("#clue-match").hidden = false;
-    $("#clue-match-results").innerHTML =
-      (results.length > 1
-        ? '<p class="clue-match-status">有多个接近方向，可以补充文字区分。</p>'
-        : "") +
-      results
-        .map(
-          (r) =>
-            `<div class="clue-match-row"><div class="clue-match-summary"><strong class="clue-match-stage">${r.stage}</strong><span class="clue-match-fragment">${esc(r.text)}</span><span class="clue-match-percent">${r.percent}%</span></div><progress max="100" value="${r.percent}" aria-label="线索匹配度"></progress><p>${r.level === 3 ? "完整匹配，可以查询。" : { order: "相邻字符的顺序可能颠倒。", extra: "可能多输入了一个字符。", spelling: "可能有一处写法不同。", missing: "可能少了一个字符。", fragment: "这是已知内容的一部分，可以继续补全。" }[r.kind] || "接近一个已知方向，可以继续核对。"}</p>${r.level === 3 ? `<button class="clue-match-use" data-search="${esc(candidates.find((c) => c.key === r.key).query)}">使用线索查询 &gt;&gt;</button>` : ""}</div>`,
-        )
-        .join("");
-  }
   const WHISPER_DELAY = 1500;
   const WHISPER_KEY = "zhaohui-xiaolu-pending";
   let whisperTimer = 0,
     whisperSeq = 0,
     whisperFlash = null,
+    cutTimer = 0,
     staticAudio = null;
 
-  /* 先判断这次查询是否会得到小鹿的回应，避免没有回应时也播放干扰效果。 */
+  /* 小鹿只保留第一次钱包联系；其他查询一律没有回复。 */
   function whisperPlan(s) {
     const query = String($("#search").value || "").trim();
-    if (s.ending) return null;
-    const early = () => {
-      if (!query) return null;
-      const records = searchIndex.matches(query, data.items);
-      const reply = window.ZHAOHUI_XIAOLU.next(query, s, {
-        itemMatch: records.length > 0,
-      });
-      return reply ? { type: "early", reply } : null;
-    };
-    if (
-      !s.flags.includes("staff") &&
-      !s.flags.includes("verified") &&
-      !has("clause") &&
-      !has("conversation")
-    )
-      return early();
-    const q = matcher.fold(query);
-    if (
-      /你捡过|你也丢|你丢了什么|捡到的|你的失物|你的东西|还给你|能透光装在纸里|包纸的一角是焦的|我也丢过一样东西/.test(
-        q,
-      )
-    )
-      return early();
-    const stage = s.flags.includes("verified")
-      ? "truth"
-      : has("conversation")
-        ? "cache"
-        : s.flags.includes("staff")
-          ? "staff"
-          : "first";
-    const context =
-      stage === "truth"
-        ? "truth"
-        : /danny|上一个|草稿|他问/.test(q) && has("draft")
-          ? "danny"
-          : /小鹿|客服|你是谁/.test(q)
-            ? "identity"
-            : q === matcher.fold(s.goal) || /我的东西|我的失物/.test(q)
-              ? "property"
-              : "arrival";
-    const id = "whisper-" + context + "-" + stage;
-    if (
-      stage === "truth" &&
-      s.clues.some((c) => c.id.startsWith("whisper-truth"))
-    )
-      return null;
-    if (has(id)) return null;
-    const words =
-      stage === "truth"
-        ? ["我没有找到你的东西。", "我只是想离开。", "你自己选。"]
-        : context === "identity"
-          ? ["我是小鹿。", "B3 没有白天。", "我只能碰到这里。"]
-          : context === "danny"
-            ? stage === "cache"
-              ? ["他问过同样的问题。", "后来就没有输入了。"]
-              : ["他把记录留下了。", "我不知道他现在在哪。"]
-            : context === "property"
-              ? ["要先通过审核。", "我才能替你查。"]
-              : stage === "first"
-                ? ["我是小鹿。", "旧记录还在。"]
-                : ["你看到旧档了。", "我还在等。"];
-    return {
-      type: "late",
-      id,
-      title:
-        stage === "truth"
-          ? "查询建议里的最后几句话"
-          : "异常查询建议 / " +
-            (context === "arrival"
-              ? "来访"
-              : context === "property"
-                ? "失物"
-                : context === "identity"
-                  ? "身份"
-                  : "Danny"),
-      words,
-    };
+    if (s.ending || !query) return null;
+    const reply = window.ZHAOHUI_XIAOLU.next(query, s);
+    return reply ? { reply } : null;
   }
 
   function showWhisper(plan) {
@@ -278,39 +141,22 @@
     if (!note) return false;
     motion.cancelTree(note);
     note.hidden = false;
-    if (plan.type === "early") {
-      const reply = plan.reply;
-      note.innerHTML = `<button type="button" class="suggestion-response" data-search="${esc(reply.text)}" title="用这句话继续查询">${esc(reply.text)}</button>`;
-      motion.enter(note, { items: ".suggestion-response" });
-      store.collect({
-        id: reply.id,
-        kind: "message",
-        title: "查询建议 / " + reply.text,
-        source: "找回网 · 实际显示的查询建议",
-        summary: reply.text,
-        body: [reply.text],
-      });
-    } else {
-      note.innerHTML = plan.words
-        .map((t) => `<div class="suggestion-response">${esc(t)}</div>`)
-        .join("");
-      motion.enter(note, { items: ".suggestion-response" });
-      store.collect({
-        id: plan.id,
-        kind: "message",
-        title: plan.title,
-        source: "找回网 · 实际显示的查询建议",
-        body: plan.words,
-        summary: plan.words[0],
-      });
-    }
+    const reply = plan.reply;
+    note.innerHTML = reply.interrupt
+      ? `<div class="suggestion-response is-interrupted">${esc(reply.text)}</div>`
+      : `<button type="button" class="suggestion-response" data-search="${esc(reply.text)}" title="用这句话继续查询">${esc(reply.text)}</button>`;
+    motion.enter(note, { items: ".suggestion-response" });
+    store.collect({
+      id: reply.id,
+      kind: "message",
+      title: "查询建议 / " + reply.text,
+      source: "找回网 · 实际显示的查询建议",
+      summary: reply.text,
+      body: [reply.text],
+    });
+    if (reply.interrupt) scheduleSignalCut();
     updateChrome();
     return true;
-  }
-
-  /* 非搜索触发的回应（例如申请面板）沿用立即显示，不播放干扰效果。 */
-  function whisper() {
-    showWhisper(whisperPlan(store.read()));
   }
 
   function readWhisperMarker() {
@@ -336,6 +182,10 @@
     whisperSeq++;
     clearWhisperTimer();
     clearWhisperMarker();
+    if (cutTimer) {
+      clearTimeout(cutTimer);
+      cutTimer = 0;
+    }
   }
   function queueWhisper(s) {
     cancelWhisper();
@@ -652,6 +502,25 @@
     } catch {}
   }
 
+  /* 第一次联系显示完毕后，再短促中断一次信号；不跳转、不追加内容。 */
+  function signalCut() {
+    if (motion.reduced()) return;
+    const node = glitchNode();
+    node.classList.remove("is-active");
+    node.classList.add("is-soft");
+    cutTimer = setTimeout(() => {
+      cutTimer = 0;
+      node.classList.remove("is-soft");
+    }, 260);
+  }
+  function scheduleSignalCut() {
+    clearTimeout(cutTimer);
+    cutTimer = setTimeout(() => {
+      cutTimer = 0;
+      signalCut();
+    }, 700);
+  }
+
   const iconPaths = {
     钱包: "M5 8h23v19H5z M5 8V5h20v3 M20 15h8v7h-8z",
     钥匙: "M17 10a6 6 0 1 1-12 0a6 6 0 1 1 12 0 M15 14l13 13 M22 21l3-3 M25 24l3-3",
@@ -697,9 +566,14 @@
             }[itemCategory] || []
           ).includes(item.type),
       );
-    // 首页只陈列最近两件登记；失物大厅与查询结果保留全部匹配记录。
+    // 首页只陈列最近两件登记；最近拾获用灰色针织围巾替换棕色皮质钱包。
+    const recent = matched.map((item) =>
+      item.id === "0816"
+        ? matched.find((other) => other.id === "0811") || item
+        : item,
+    );
     const items =
-      query || searchPage || hallView ? matched : matched.slice(0, 2);
+      query || searchPage || hallView ? matched : recent.slice(0, 2);
     const clues = s.clues.filter(
       (x) => q && matcher.fold(x.title + x.id + x.summary).includes(q),
     );
@@ -744,12 +618,6 @@
   function historyChrome() {
     const s = store.read(),
       history = s.searchHistory;
-    $("#history-panel").hidden = !history.length;
-    $("#history-list").innerHTML = history
-      .slice()
-      .reverse()
-      .map((q) => `<button data-search="${esc(q)}">${esc(q)}</button>`)
-      .join("");
     $("#query-navigation").hidden =
       !displayedQuery ||
       history.length < 2;
@@ -793,7 +661,6 @@
     itemCategory = "all";
     currentNav = "all";
     hallView = false;
-    clearMatch();
     $("#search").value = query;
     $("#suggestions").hidden = true;
     $("#suggestions").replaceChildren();
@@ -815,7 +682,6 @@
     renderResults(query);
     updateChrome();
     if (respond) queueWhisper(store.read());
-    matchInput(query, { submitted: true });
     if (syncUrl) {
       if (searchPage) syncQueryUrl(query);
       else commitView("#search");
@@ -839,7 +705,6 @@
       note.hidden = true;
       note.replaceChildren();
     }
-    clearMatch();
     renderResults();
     updateChrome();
     if (syncUrl) {
@@ -880,7 +745,7 @@
         ["地点", item.place],
       ],
       body: [item.description],
-      url: item.archive ? "danny.html#journal" : "index.html#search",
+      url: "index.html#search",
     });
     updateChrome();
     // achievement: collector
@@ -896,14 +761,6 @@
   document.addEventListener("click", (e) => {
     const b = e.target.closest("button,a");
     if (!b) return;
-    const openHint = $("#hint-panel");
-    if (
-      openHint &&
-      !openHint.hidden &&
-      b.id !== "hint-panel-toggle" &&
-      !b.closest("#hint-panel")
-    )
-      closeHint();
     const localTarget =
       b.tagName === "A" &&
       /^index\.html#(application|search)$/.exec(
@@ -972,9 +829,7 @@
       );
       if (item) {
         const source = item.archive
-          ? '<p>转录批次 HH / 0417。原始网页保留了归还照片与登记人随记。</p><a href="danny.html#journal" target="_blank" rel="noopener" data-source="' +
-            esc(item.id) +
-            '">网页存档</a>'
+          ? "<p>转录批次 HH / 0417。原始网页保留了归还照片与登记人随记。</p>"
           : item.id.startsWith("local-")
             ? "<p>来源：本机演示登记，未发送到公开平台。</p>"
             : "<p>转录来源：城市拾物登记窗口。暂未收到更多附件。</p>";
@@ -993,16 +848,11 @@
           if (!transcript.open) return;
           // achievement: found-transcript
           unlockAchievement("found-transcript");
+          if (item.archive) {
+            // achievement: old-archive
+            unlockAchievement("old-archive");
+          }
         });
-      }
-    }
-    if (b.dataset.source) {
-      const item = [...store.read().registrations, ...data.items].find(
-        (x) => x.id === b.dataset.source,
-      );
-      if (item?.archive) {
-        // achievement: old-archive
-        unlockAchievement("old-archive");
       }
     }
     if (b.id === "close-modal" || b.id === "cancel-choice") {
@@ -1045,36 +895,6 @@
       motion.sync();
       updateChrome();
     }
-    if (b.id === "match-toggle") {
-      store.update((s) => (s.settings.assist = !s.settings.assist));
-      syncAssist();
-      matchInput($("#search").value);
-      if (store.read().settings.assist) {
-        // achievement: clue-assist
-        unlockAchievement("clue-assist");
-      }
-    }
-    if (b.id === "hint-panel-toggle" || b.id === "hint-panel-close") {
-      e.preventDefault();
-      const panel = $("#hint-panel");
-      if (!panel) return;
-      panel.hidden = b.id === "hint-panel-close" ? true : !panel.hidden;
-      $("#hint-panel-toggle")?.setAttribute(
-        "aria-expanded",
-        String(!panel.hidden),
-      );
-      if (!panel.hidden && b.id === "hint-panel-toggle")
-        $("#hint-guide-slot [data-guide-toggle]")?.focus?.();
-    }
-    if (b.id === "hint-toggle") {
-      $("#hint-content").hidden = !$("#hint-content").hidden;
-      b.setAttribute("aria-expanded", String(!$("#hint-content").hidden));
-      $("#hint-body").textContent = has("plan")
-        ? "注意材料的年代和适用范围。同地点的记录未必属于同一件事。"
-        : has("trace")
-          ? "个人站的公开随记、相册与留言可能相互解释。过期信息可以用生效日期排除。"
-          : "除了名称，也可以试试描述里的地点和物品特征，登记通常保留了来源说明。";
-    }
     if (b.hasAttribute("data-reset-game")) $("#reset").click();
     if (b.id === "reset")
       modal(
@@ -1095,14 +915,9 @@
       document.querySelectorAll("dialog[open]").forEach((d) => d.close());
       home({ syncUrl: false });
       commitView("#home", { replace: true });
-      syncAssist();
-      clearTimeout(toastTimer);
+        clearTimeout(toastTimer);
       $("#toast").hidden = true;
       $("#toast").replaceChildren();
-      closeHint();
-      $("#hint-content").hidden = true;
-      $("#hint-toggle").setAttribute("aria-expanded", "false");
-      $("#hint-body").textContent = "";
       $("#ending-reveal").hidden = true;
       $("#ending-name").textContent = "";
       if (!$("#intro").open) $("#intro").showModal();
@@ -1183,42 +998,23 @@
       if (name) review("claimed", name);
     }
   });
-  function syncAssist() {
-    const b = $("#match-toggle");
-    if (b) {
-      b.setAttribute("aria-pressed", String(store.read().settings.assist));
-      b.textContent = store.read().settings.assist
-        ? "关闭线索辅助"
-        : "需要时开启线索辅助";
-    }
-  }
   let composing = false;
   $("#search").addEventListener("compositionstart", () => {
     composing = true;
-    clearMatch();
     renderSuggestions("");
   });
   $("#search").addEventListener("compositionend", () => {
     composing = false;
     renderSuggestions($("#search").value);
-    matchInput($("#search").value);
   });
   $("#search").addEventListener("input", () => {
-    if (!composing) {
-      renderSuggestions($("#search").value);
-      matchInput($("#search").value);
-    }
+    if (!composing) renderSuggestions($("#search").value);
   });
   $("#search").addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-      clearMatch();
       $("#suggestions").hidden = true;
       $("#suggestions").replaceChildren();
     }
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && $("#hint-panel") && !$("#hint-panel").hidden)
-      closeHint();
   });
   function dismissIntro() {
     store.update((s) => (s.introduced = true));
@@ -1252,7 +1048,6 @@
       pendingChoice = null;
       toast("本轮已在其他窗口结束，已更新为当前记录。");
     }
-    syncAssist();
     if (store.read().ending) {
       motion.cancelTree($("#suggestions"));
       $("#suggestions").hidden = true;
@@ -1261,7 +1056,6 @@
       note.hidden = true;
       note.replaceChildren();
     }
-    if (store.read().ending || !store.read().settings.assist) clearMatch();
     renderResults(displayedQuery);
     updateChrome();
   }
@@ -1293,7 +1087,6 @@
     unlockAchievement("first-visit");
   }
   home({ remember: false, syncUrl: false });
-  syncAssist();
   if (searchPage) {
     history.replaceState(
       {
@@ -1326,7 +1119,6 @@
       updateChrome();
       if (!$("#application-panel").hidden) {
         $("#application-panel").scrollIntoView?.({ block: "start" });
-        if (store.read().flags.includes("verified")) whisper();
       }
       return;
     }

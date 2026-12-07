@@ -11,7 +11,7 @@
       how: "在登记详情里找到“登记来源与转录说明”",
       icon: "📄",
     },
-    "old-archive": { title: "旧网页", how: "通过转录说明进入旧网页存档", icon: "🗄️" },
+    "old-archive": { title: "旧网页", how: "打开旧网页转录说明", icon: "🗄️" },
     "danny-visitor": { title: "游客区", how: "进入 Danny 个人站的游客区", icon: "👤" },
     "employee-pass": {
       title: "员工凭证",
@@ -33,7 +33,6 @@
     },
     "final-sign": { title: "终局签署", how: "确认“终局签署”", icon: "✍️" },
     "final-abandon": { title: "放弃", how: "确认“放弃”终局", icon: "🚪" },
-    "clue-assist": { title: "线索辅助", how: "开启“线索辅助”功能", icon: "💡" },
     collector: { title: "材料收藏家", how: "打开一份公开登记详情", icon: "📌" },
   };
 

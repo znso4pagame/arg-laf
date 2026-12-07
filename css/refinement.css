@@ -2238,29 +2238,7 @@ html.is-glitching {
   .signal-glitch.is-soft .glitch-flash { animation: glitch-soft 240ms ease-out 1 both; }
 }
 .suggestions > a.suggestion-response { display: block; text-decoration: underline; }
-
-/* 独立结果页：小鹿回复与自动补全分区，不再混在同一列表里。 */
-.xiaolu-message {
-  margin: 8px 12px 0;
-  padding: 10px 14px;
-  border: 1px solid #b9ccd8;
-  border-left: 3px solid #5c8bab;
-  background: #f6fafc;
-  color: #294c66;
-}
-.xiaolu-message:not([hidden])::before {
-  content: "小鹿回复 / Xiaolu's Message";
-  display: block;
-  margin-bottom: 6px;
-  color: #5f7f97;
-  font:
-    11px Tahoma,
-    "SimSun",
-    sans-serif;
-  letter-spacing: 1px;
-}
-.xiaolu-message .suggestion-response {
-  border-bottom: 0;
+.suggestion-response.is-interrupted {
   cursor: default;
 }
 .not-found {
