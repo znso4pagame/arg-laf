@@ -4,14 +4,10 @@
 
 在线地址：
 - 找回网：https://znso4pagame.github.io/arg-laf/zhaohuiwang/
-- 万物寻回站（旧版，已停用）：https://znso4pagame.github.io/arg-laf/wanwuxunhuizhan/
 
 ## 站点地址
 
-两个站点使用同一个 GitHub Pages 项目，部署基路径 `/arg-laf/` 保持不变：
-
 - `/zhaohuiwang/`：找回网，当前主站的正式入口。
-- `/wanwuxunhuizhan/`：万物寻回站，旧版只读存档，页面标明已停止服务、数据已移交。
 
 新版主站不在导航、检索建议或按钮中链接旧站。玩家可在平台公告与 Danny 留言簿的旧站名提示下，自行尝试修改地址中的站名访问旧站。旧站直接打开即可阅读，不依赖登录、成就或存档。
 
