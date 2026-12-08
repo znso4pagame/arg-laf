@@ -332,6 +332,15 @@ body {
   text-align: center;
 }
 
+.site-grid main > h2 .board-closed {
+  margin-left: 8px;
+  color: #8a3b2d;
+  font: normal 11px/1.4 "Courier New", monospace;
+  letter-spacing: 1px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
 .site-grid main > .fine {
   margin: 0 0 14px;
   color: #666;
@@ -861,6 +870,11 @@ label {
 
   .site-grid main > h2 {
     font-size: 22px;
+  }
+
+  .site-grid main > h2 .board-closed {
+    margin-left: 6px;
+    font-size: 10px;
   }
 
   .reading-pane {

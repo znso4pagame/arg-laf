@@ -422,11 +422,21 @@
           '<h2>站内查找</h2><p class="fine">仅列出当前权限可阅读的记录。</p>' +
           listing(results) +
           reader();
-      } else
+      } else {
+        const note = {
+          journal: "有些日子只写了两句。",
+          photos: "相纸、票据和旧物，按扫描顺序放着。",
+        }[active];
         html =
-          `<h2>${{ journal: "随记", photos: "相册", guestbook: "留言簿" }[active]}</h2><p class="fine">${{ journal: "有些日子只写了两句。", photos: "相纸、票据和旧物，按扫描顺序放着。", guestbook: "旧站迁移留下的留言。新留言已关闭。" }[active]}</p>` +
+          `<h2>${{ journal: "随记", photos: "相册", guestbook: "留言簿" }[active]}${
+            active === "guestbook"
+              ? '<span class="board-closed">新留言已关闭</span>'
+              : ""
+          }</h2>` +
+          (note ? `<p class="fine">${note}</p>` : "") +
           listing(available().filter((f) => f.tab === active)) +
           reader();
+      }
       motion.cancelTree($("#site-main"));
       $("#site-main").innerHTML = html;
       restoreDrafts();
