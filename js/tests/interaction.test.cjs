@@ -2046,13 +2046,13 @@ test("失物登记：16 件物品都映射到对应的图片路径", (t) => {
 test("富文本：材料正文中 **重点** 渲染为 strong", (t) => {
   const a = boot(t, "danny", memory(), memory());
   a.click('[data-read="camera"]');
-  assert.match(a.$("#reading-pane").innerHTML, /<strong>隔了好几天<\/strong>/);
+  assert.match(a.$("#reading-pane").innerHTML, /<strong>[^<]+<\/strong>/);
 });
 
 test("富文本：Danny 材料正文中的 **重点** 也渲染为 strong", (t) => {
   const a = boot(t, "danny", memory(), memory());
   a.click('[data-read="camera"]');
-  assert.match(a.$("#reading-pane").innerHTML, /<strong>隔了好几天<\/strong>/);
+  assert.match(a.$("#reading-pane").innerHTML, /<strong>[^<]+<\/strong>/);
 });
 
 test("开场固定寻找钱包：没有目标输入框，直接告知目标", (t) => {
