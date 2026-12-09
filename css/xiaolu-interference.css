@@ -14,8 +14,7 @@
 
 .xiao-flash,
 .xiao-scanlines,
-.xiao-noise,
-.xiao-tears {
+.xiao-noise {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -45,58 +44,6 @@
   animation: xiao-noise 420ms steps(3, end) infinite;
 }
 
-.xiao-tears i {
-  position: absolute;
-  left: -4%;
-  width: 108%;
-  height: 6%;
-  opacity: 0;
-  background: linear-gradient(
-    90deg,
-    rgba(255, 0, 80, 0.42),
-    rgba(0, 240, 255, 0.4) 38%,
-    rgba(255, 255, 255, 0.22) 60%,
-    rgba(0, 240, 255, 0.32)
-  );
-  mix-blend-mode: screen;
-}
-
-.xiao-tears i:nth-child(1) {
-  top: 18%;
-  height: 4%;
-}
-.xiao-tears i:nth-child(2) {
-  top: 42%;
-  height: 9%;
-}
-.xiao-tears i:nth-child(3) {
-  top: 64%;
-  height: 5%;
-}
-.xiao-tears i:nth-child(4) {
-  top: 84%;
-  height: 7%;
-}
-
-.xiao-messages {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.xiao-message {
-  position: absolute;
-  color: #eafff2;
-  font: 700 18px/1.1 "Courier New", monospace;
-  letter-spacing: 2px;
-  white-space: nowrap;
-  text-shadow:
-    2px 0 #ff2f55,
-    -2px 0 #21e6ff,
-    0 0 14px rgba(120, 255, 190, 0.7);
-  animation: xiao-message 640ms steps(2, end) both;
-}
-
 /* 阶段 A：轻微异常 */
 html.is-xiaolu-takeover .site {
   animation: xiao-shake 320ms steps(2, end) infinite;
@@ -114,10 +61,6 @@ html.is-xiaolu-split .site {
 html[data-xiao-stage="a"] .xiao-flash {
   animation: xiao-flash-a 1500ms steps(1, end) 1 both;
 }
-html[data-xiao-stage="a"] .xiao-tears i:nth-child(2) {
-  opacity: 0.5;
-  animation: xiao-tear 900ms steps(2, end) infinite;
-}
 html[data-xiao-stage="a"] .xiao-scanlines {
   opacity: 0.26;
 }
@@ -129,10 +72,6 @@ html[data-xiao-stage="b"] .xiao-scanlines {
 }
 html[data-xiao-stage="b"] .xiao-noise {
   opacity: 0.24;
-}
-html[data-xiao-stage="b"] .xiao-tears i {
-  opacity: 0.72;
-  animation: xiao-tear 700ms steps(3, end) infinite;
 }
 html[data-xiao-stage="b"] .xiao-flash {
   animation: xiao-flash-b 1600ms steps(1, end) infinite;
@@ -150,10 +89,6 @@ html[data-xiao-stage="c"] .xiao-noise {
   opacity: 0.34;
   animation-duration: 260ms;
 }
-html[data-xiao-stage="c"] .xiao-tears i {
-  opacity: 0.85;
-  animation-duration: 430ms;
-}
 html[data-xiao-stage="c"] .site {
   animation-duration: 150ms;
 }
@@ -170,10 +105,6 @@ html[data-xiao-stage="d"] .xiao-noise {
   opacity: 0.46;
   animation-duration: 150ms;
 }
-html[data-xiao-stage="d"] .xiao-tears i {
-  opacity: 1;
-  animation-duration: 240ms;
-}
 html[data-xiao-stage="d"] .site {
   animation-duration: 110ms;
 }
@@ -187,8 +118,7 @@ html.is-xiaolu-crashed .site {
 }
 .xiaolu-takeover.is-crashed .xiao-flash,
 .xiaolu-takeover.is-crashed .xiao-scanlines,
-.xiaolu-takeover.is-crashed .xiao-noise,
-.xiaolu-takeover.is-crashed .xiao-tears {
+.xiaolu-takeover.is-crashed .xiao-noise {
   display: none;
 }
 .xiao-crash {
@@ -443,41 +373,11 @@ html.is-xiaolu-crashed .site {
   }
 }
 
-@keyframes xiao-tear {
-  0% {
-    transform: translateX(-3%);
-  }
-  50% {
-    transform: translateX(4%);
-  }
-  100% {
-    transform: translateX(-2%);
-  }
-}
-
-@keyframes xiao-message {
-  0% {
-    opacity: 0;
-    transform: translateY(4px) scale(0.96);
-  }
-  12% {
-    opacity: 1;
-  }
-  70% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
 /* 减少动态：保留剧情与求救文字，去掉抖动和闪烁。 */
 html[data-motion="reduced"] .site,
 html[data-motion="reduced"] .xiao-flash,
 html[data-motion="reduced"] .xiao-scanlines,
-html[data-motion="reduced"] .xiao-noise,
-html[data-motion="reduced"] .xiao-tears i,
-html[data-motion="reduced"] .xiao-message {
+html[data-motion="reduced"] .xiao-noise {
   animation: none !important;
 }
 html[data-motion="reduced"] .xiao-flash {
@@ -485,9 +385,6 @@ html[data-motion="reduced"] .xiao-flash {
 }
 html[data-motion="reduced"] .xiao-noise {
   opacity: 0.14;
-}
-html[data-motion="reduced"] .xiao-message {
-  opacity: 1;
 }
 html[data-motion="reduced"] .site {
   transform: none;

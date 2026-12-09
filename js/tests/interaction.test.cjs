@@ -2283,10 +2283,8 @@ test("小鹿第二阶段：读完最后一篇时立即启动，并在播放前�
   assert.equal(a.local.getItem(XIAOLU_INTERFERENCE_KEY), "1");
   assert.ok(takeover(a), "干扰层已挂载");
   assert.ok(a.d.documentElement.classList.contains("is-xiaolu-takeover"));
-  assert.equal(
-    a.d.querySelectorAll("#xiaolu-takeover .xiao-message").length >= 0,
-    true,
-  );
+  assert.equal(a.$("#xiaolu-takeover .xiao-message"), null);
+  assert.equal(a.$("#xiaolu-takeover .xiao-messages"), null);
 });
 
 test("小鹿第二阶段：按任意顺序读完都能触发", (t) => {
@@ -2308,6 +2306,8 @@ test("小鹿第二阶段：动画期间临时文字会在崩溃时还原，不�
   assert.ok(crashed(a), "显示模拟崩溃画面");
   assert.match(a.$("#xiaolu-takeover .xiao-crash").textContent, /PAGE NOT RESPONDING/);
   assert.equal(a.$(".masthead h1").textContent, original);
+  assert.equal(a.$(".masthead h1").style.fontSize, "");
+  assert.equal(a.$(".masthead h1").style.fontFamily, "");
   assert.equal(a.d.documentElement.classList.contains("is-xiaolu-crashed"), true);
   assert.equal(a.d.documentElement.classList.contains("is-xiaolu-split"), false);
 });

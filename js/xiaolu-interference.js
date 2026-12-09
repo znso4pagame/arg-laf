@@ -55,6 +55,8 @@
     audioGain = null,
     originals = null,
     tokens = null,
+    styles = null,
+    styleTokens = null,
     filterSvg = null,
     filterShift = null,
     filterSeed = null;
@@ -103,7 +105,7 @@
       });
       const turbulence = make("feTurbulence", {
         type: "turbulence",
-        baseFrequency: "0.002 0.028",
+        baseFrequency: "0.0025 0.05",
         numOctaves: "1",
         seed: "7",
         result: "turb",
@@ -320,6 +322,8 @@
   function snapshotText() {
     originals = new Map();
     tokens = new WeakMap();
+    styles = new Map();
+    styleTokens = new WeakMap();
     collectTextNodes().forEach((node) =>
       originals.set(node, node.nodeValue),
     );
@@ -334,6 +338,44 @@
     }
     originals = null;
     tokens = null;
+  }
+  /* 只改现有文字所在元素的大小与字体，时间到或崩溃时还原。 */
+  const FONTS = [
+    '"Courier New", monospace',
+    'Georgia, "Times New Roman", serif',
+    'Arial, "SimSun", sans-serif',
+  ];
+  function restyle(node) {
+    const el = node && node.parentElement;
+    if (!el || !styles || styleTokens.has(el)) return;
+    if (el.closest("#xiaolu-takeover")) return;
+    const token = {};
+    styles.set(el, {
+      fontSize: el.style.fontSize,
+      fontFamily: el.style.fontFamily,
+    });
+    styleTokens.set(el, token);
+    el.style.fontSize = (0.7 + Math.random() * 1.2).toFixed(2) + "em";
+    if (Math.random() < 0.6) el.style.fontFamily = pick(FONTS);
+    later(() => {
+      if (!styleTokens || styleTokens.get(el) !== token) return;
+      const original = styles.get(el);
+      el.style.fontSize = original.fontSize;
+      el.style.fontFamily = original.fontFamily;
+      styles.delete(el);
+      styleTokens.delete(el);
+    }, 220 + Math.random() * 500);
+  }
+  function restoreStyles() {
+    if (styles)
+      styles.forEach((original, el) => {
+        try {
+          el.style.fontSize = original.fontSize;
+          el.style.fontFamily = original.fontFamily;
+        } catch {}
+      });
+    styles = null;
+    styleTokens = null;
   }
   function scramble(value) {
     let out = "";
@@ -352,46 +394,28 @@
         node.nodeValue = originals.get(node);
     }, delay);
   }
-  function corruptTick(interval) {
+  /* 只替换页面上已有的文字：改写字符串或换成求救词，不新增文本元素。 */
+  function corruptTick(interval, messageChance) {
     if (!running || crashed || !originals) return;
     const nodes = [...originals.keys()].filter((node) => node.isConnected);
-    const count = Math.min(nodes.length, 2 + Math.floor(Math.random() * 3));
+    const count = Math.min(nodes.length, 2 + Math.floor(Math.random() * 4));
     for (let i = 0; i < count && nodes.length; i++) {
       const node = nodes.splice(Math.floor(Math.random() * nodes.length), 1)[0];
       const original = originals.get(node);
       if (original === undefined) continue;
-      const delay = 150 + Math.random() * 320;
-      if (Math.random() < 0.42) mutate(node, pick(MESSAGES), delay);
+      const delay = 130 + Math.random() * 300;
+      if (Math.random() < messageChance) mutate(node, pick(MESSAGES), delay);
       else mutate(node, scramble(original), delay);
+      if (Math.random() < 0.55) restyle(node);
     }
-    later(() => corruptTick(interval), interval);
+    later(() => corruptTick(interval, messageChance), interval);
   }
 
-  function spawnMessage(layer) {
-    if (!layer || !w.document) return;
-    const span = w.document.createElement("span");
-    span.className = "xiao-message";
-    span.textContent = pick(MESSAGES);
-    const left = 4 + Math.random() * 84;
-    const top = 6 + Math.random() * 84;
-    const size = 12 + Math.random() * 22;
-    const tilt = (Math.random() * 32 - 16).toFixed(1);
-    span.style.left = left + "%";
-    span.style.top = top + "%";
-    span.style.fontSize = size.toFixed(0) + "px";
-    span.style.transform = "rotate(" + tilt + "deg)";
-    layer.append(span);
-    later(() => {
-      try {
-        span.remove();
-      } catch {}
-    }, 260 + Math.random() * 520);
-  }
-  function messageTick(layer, interval) {
-    if (!running || crashed || !layer) return;
-    spawnMessage(layer);
-    if (Math.random() < 0.6) spawnMessage(layer);
-    later(() => messageTick(layer, interval), interval);
+  /* 撕裂：持续随机改写位移与噪声种子，越到后面幅度越大。 */
+  function shiftStorm(interval, spread) {
+    if (!running || crashed) return;
+    shiftStep(40 + Math.random() * spread, 1 + Math.floor(Math.random() * 60));
+    later(() => shiftStorm(interval, spread), interval);
   }
 
   function buildOverlay() {
@@ -403,8 +427,6 @@
       '<span class="xiao-flash"></span>' +
       '<span class="xiao-scanlines"></span>' +
       '<span class="xiao-noise"></span>' +
-      '<span class="xiao-tears"><i></i><i></i><i></i><i></i></span>' +
-      '<span class="xiao-messages"></span>' +
       '<div class="xiao-crash" hidden>' +
       '<div class="xiao-crash-window" role="alert">' +
       '<div class="xiao-crash-bar"><span>找回网 / 浏览窗口</span><span>×</span></div>' +
@@ -424,6 +446,7 @@
     clearTimers();
     stopAudio();
     restoreText();
+    restoreStyles();
     const rootEl = w.document.documentElement;
     rootEl.classList.remove("is-xiaolu-takeover", "is-xiaolu-split");
     rootEl.classList.add("is-xiaolu-crashed");
@@ -438,7 +461,6 @@
       overlay.className = "xiaolu-takeover is-crashed";
       const panel = overlay.querySelector(".xiao-crash");
       if (panel) panel.hidden = false;
-      overlay.querySelectorAll(".xiao-message").forEach((m) => m.remove());
     }
     running = false;
   }
@@ -451,7 +473,6 @@
     rootClass("stage-a");
     startAudio();
 
-    const layer = overlay.querySelector(".xiao-messages");
     ensureFilter();
 
     /* 阶段 A：闪白、轻微抖动、信号撕裂。 */
@@ -461,10 +482,10 @@
       rampAudio(0.1);
       let seed = 3;
       const steps = [
-        [18, 9],
-        [46, 14],
-        [30, 21],
-        [62, 7],
+        [24, 9],
+        [58, 14],
+        [40, 21],
+        [76, 7],
       ];
       steps.forEach(([scale, next], i) =>
         later(() => shiftStep(scale, (seed = next)), 220 * i),
@@ -474,40 +495,34 @@
       }, 980);
     }, 2400);
 
-    /* 阶段 B：明显失真，文字开始错乱。 */
+    /* 阶段 B：明显失真，已有文字开始错乱。 */
     later(() => {
       rootClass("stage-c");
       snapshotText();
-      corruptTick(240);
-      messageTick(layer, 340);
+      corruptTick(240, 0.34);
       rampAudio(0.16);
       doc.documentElement.classList.add("is-xiaolu-split");
-      [0, 1, 2, 3].forEach((i) =>
-        later(() => {
-          shiftStep(28 + i * 16, 2 + i * 7);
-          pop();
-        }, i * 260),
-      );
-      later(() => shiftStep(12, 17), 1100);
+      shiftStorm(260, 80);
+      [0, 1, 2, 3].forEach((i) => later(pop, 200 * i));
     }, 4200);
 
-    /* 阶段 C：求救信息密集出现，电流声加强。 */
+    /* 阶段 C：求救词更频繁地替换已有文字，电流声加强。 */
     later(() => {
       if (!running || crashed) return;
-      corruptTick(170);
-      messageTick(layer, 210);
+      corruptTick(150, 0.46);
       rampAudio(0.22);
-      [0, 1, 2, 3, 4, 5].forEach((i) => later(() => pop(), i * 170));
+      [0, 1, 2, 3, 4, 5].forEach((i) => later(() => pop(), i * 150));
     }, 6300);
 
-    /* 最后的高压阶段：快速位移、闪白与爆裂声。 */
+    /* 最后的高压阶段：最大撕裂、闪白与爆裂声。 */
     later(() => {
       rootClass("stage-d");
       rampAudio(0.26);
-      fewPops(9, 130);
-      later(() => shiftStep(70, 31), 220);
-      later(() => shiftStep(34, 12), 460);
-      later(() => shiftStep(84, 6), 700);
+      fewPops(10, 120);
+      shiftStorm(120, 180);
+      later(() => shiftStep(190, 27), 130);
+      later(() => shiftStep(120, 51), 380);
+      later(() => shiftStep(210, 8), 640);
     }, 8100);
 
     /* 崩溃：声音立即切断，页面停在模拟错误画面。 */
@@ -549,6 +564,7 @@
     clearTimers();
     stopAudio();
     restoreText();
+    restoreStyles();
     dropFilter();
     try {
       const rootEl = w.document.documentElement;
