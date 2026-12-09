@@ -57,6 +57,7 @@ function buildSite(destination = path.join(root, "_site")) {
     "js/clue-matcher.js",
     "js/journey-store.js",
     "js/danny.js",
+    "js/xiaolu-interference.js",
     "js/timeline.js",
     "js/motion.js",
     "js/search-index.js",

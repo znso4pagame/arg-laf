@@ -1,0 +1,494 @@
+/* 小鹿第二阶段干扰的临时视觉层。所有状态只存在于当前页面，刷新即消失。 */
+.xiaolu-takeover {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: auto;
+}
+
+.xiaolu-takeover.is-crashed {
+  background: #b9b9ab;
+}
+
+.xiao-flash,
+.xiao-scanlines,
+.xiao-noise,
+.xiao-tears {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.xiao-flash {
+  background: #f4f7ec;
+  opacity: 0;
+  mix-blend-mode: screen;
+}
+
+.xiao-scanlines {
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(6, 12, 10, 0.55) 0 1px,
+    rgba(6, 12, 10, 0.06) 1px 3px,
+    transparent 3px 5px
+  );
+  opacity: 0.18;
+  mix-blend-mode: multiply;
+}
+
+.xiao-noise {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  opacity: 0.1;
+  mix-blend-mode: screen;
+  animation: xiao-noise 420ms steps(3, end) infinite;
+}
+
+.xiao-tears i {
+  position: absolute;
+  left: -4%;
+  width: 108%;
+  height: 6%;
+  opacity: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 0, 80, 0.42),
+    rgba(0, 240, 255, 0.4) 38%,
+    rgba(255, 255, 255, 0.22) 60%,
+    rgba(0, 240, 255, 0.32)
+  );
+  mix-blend-mode: screen;
+}
+
+.xiao-tears i:nth-child(1) {
+  top: 18%;
+  height: 4%;
+}
+.xiao-tears i:nth-child(2) {
+  top: 42%;
+  height: 9%;
+}
+.xiao-tears i:nth-child(3) {
+  top: 64%;
+  height: 5%;
+}
+.xiao-tears i:nth-child(4) {
+  top: 84%;
+  height: 7%;
+}
+
+.xiao-messages {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.xiao-message {
+  position: absolute;
+  color: #eafff2;
+  font: 700 18px/1.1 "Courier New", monospace;
+  letter-spacing: 2px;
+  white-space: nowrap;
+  text-shadow:
+    2px 0 #ff2f55,
+    -2px 0 #21e6ff,
+    0 0 14px rgba(120, 255, 190, 0.7);
+  animation: xiao-message 640ms steps(2, end) both;
+}
+
+/* 阶段 A：轻微异常 */
+html.is-xiaolu-takeover .site {
+  animation: xiao-shake 320ms steps(2, end) infinite;
+}
+html.is-xiaolu-split .site {
+  filter: url(#xiao-split);
+  will-change: filter;
+}
+.xiao-split-source {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+html[data-xiao-stage="a"] .xiao-flash {
+  animation: xiao-flash-a 1500ms steps(1, end) 1 both;
+}
+html[data-xiao-stage="a"] .xiao-tears i:nth-child(2) {
+  opacity: 0.5;
+  animation: xiao-tear 900ms steps(2, end) infinite;
+}
+html[data-xiao-stage="a"] .xiao-scanlines {
+  opacity: 0.26;
+}
+
+/* 阶段 B：明显失真 */
+html[data-xiao-stage="b"] .xiao-scanlines {
+  opacity: 0.44;
+  animation: xiao-scan 620ms steps(4, end) infinite;
+}
+html[data-xiao-stage="b"] .xiao-noise {
+  opacity: 0.24;
+}
+html[data-xiao-stage="b"] .xiao-tears i {
+  opacity: 0.72;
+  animation: xiao-tear 700ms steps(3, end) infinite;
+}
+html[data-xiao-stage="b"] .xiao-flash {
+  animation: xiao-flash-b 1600ms steps(1, end) infinite;
+}
+html[data-xiao-stage="b"] .site {
+  animation-duration: 210ms;
+}
+
+/* 阶段 C：文字错乱，电流声加强 */
+html[data-xiao-stage="c"] .xiao-scanlines {
+  opacity: 0.56;
+  animation-duration: 380ms;
+}
+html[data-xiao-stage="c"] .xiao-noise {
+  opacity: 0.34;
+  animation-duration: 260ms;
+}
+html[data-xiao-stage="c"] .xiao-tears i {
+  opacity: 0.85;
+  animation-duration: 430ms;
+}
+html[data-xiao-stage="c"] .site {
+  animation-duration: 150ms;
+}
+html[data-xiao-stage="c"] .xiao-flash {
+  animation: xiao-flash-c 1100ms steps(1, end) infinite;
+}
+
+/* 阶段 D：崩溃前的高压闪烁 */
+html[data-xiao-stage="d"] .xiao-scanlines {
+  opacity: 0.72;
+  animation-duration: 190ms;
+}
+html[data-xiao-stage="d"] .xiao-noise {
+  opacity: 0.46;
+  animation-duration: 150ms;
+}
+html[data-xiao-stage="d"] .xiao-tears i {
+  opacity: 1;
+  animation-duration: 240ms;
+}
+html[data-xiao-stage="d"] .site {
+  animation-duration: 110ms;
+}
+html[data-xiao-stage="d"] .xiao-flash {
+  animation: xiao-flash-d 620ms steps(1, end) infinite;
+}
+
+/* 崩溃画面：90 年代窗口样式，保持到玩家刷新为止 */
+html.is-xiaolu-crashed .site {
+  display: none;
+}
+.xiaolu-takeover.is-crashed .xiao-flash,
+.xiaolu-takeover.is-crashed .xiao-scanlines,
+.xiaolu-takeover.is-crashed .xiao-noise,
+.xiaolu-takeover.is-crashed .xiao-tears {
+  display: none;
+}
+.xiao-crash {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.xiao-crash[hidden] {
+  display: none;
+}
+.xiao-crash-window {
+  width: min(520px, 100%);
+  border: 2px solid #4a4a44;
+  background: #cfcfc4;
+  box-shadow:
+    4px 4px 0 rgba(20, 20, 16, 0.35),
+    inset -1px -1px 0 #f2f2e8,
+    inset 1px 1px 0 #8f8f85;
+  color: #22221e;
+  font: 13px/1.7 "Courier New", "SimSun", monospace;
+}
+.xiao-crash-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 8px;
+  background: linear-gradient(90deg, #24245f, #5b6ba8);
+  color: #eef0e2;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+.xiao-crash-bar span:last-child {
+  padding: 0 6px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  line-height: 1.2;
+}
+.xiao-crash-body {
+  padding: 26px 22px 30px;
+  text-align: center;
+}
+.xiao-crash-code {
+  margin: 0 0 16px;
+  color: #1d1d1a;
+  font: 700 20px/1.4 "Courier New", monospace;
+  letter-spacing: 2px;
+}
+.xiao-crash-sub {
+  margin-top: 12px;
+  color: #55554c;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+.xiao-crash-hint {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px dashed #8b8b80;
+  color: #3f3f38;
+}
+
+@keyframes xiao-shake {
+  0% {
+    transform: translate(0, 0) skewX(0deg);
+  }
+  25% {
+    transform: translate(-1px, 1px) skewX(0.4deg);
+  }
+  50% {
+    transform: translate(1px, -1px) skewX(-0.3deg);
+  }
+  75% {
+    transform: translate(-1px, 0) skewX(0.2deg);
+  }
+  100% {
+    transform: translate(0, 0) skewX(0deg);
+  }
+}
+
+@keyframes xiao-flash-a {
+  0% {
+    opacity: 0;
+  }
+  3% {
+    opacity: 0.94;
+  }
+  7% {
+    opacity: 0;
+  }
+  34% {
+    opacity: 0.34;
+  }
+  37% {
+    opacity: 0;
+  }
+  72% {
+    opacity: 0.2;
+  }
+  75% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes xiao-flash-b {
+  0%,
+  18%,
+  41%,
+  77% {
+    opacity: 0;
+  }
+  3% {
+    opacity: 0.55;
+  }
+  6% {
+    opacity: 0;
+  }
+  22% {
+    opacity: 0.3;
+  }
+  24% {
+    opacity: 0;
+  }
+  44% {
+    opacity: 0.62;
+  }
+  47% {
+    opacity: 0;
+  }
+  80% {
+    opacity: 0.26;
+  }
+  82% {
+    opacity: 0;
+  }
+}
+
+@keyframes xiao-flash-c {
+  0%,
+  14%,
+  33%,
+  62% {
+    opacity: 0;
+  }
+  2% {
+    opacity: 0.72;
+  }
+  4% {
+    opacity: 0;
+  }
+  17% {
+    opacity: 0.4;
+  }
+  19% {
+    opacity: 0;
+  }
+  36% {
+    opacity: 0.7;
+  }
+  38% {
+    opacity: 0;
+  }
+  65% {
+    opacity: 0.48;
+  }
+  67% {
+    opacity: 0;
+  }
+}
+
+@keyframes xiao-flash-d {
+  0%,
+  10%,
+  22%,
+  38%,
+  54%,
+  76% {
+    opacity: 0;
+  }
+  4% {
+    opacity: 0.85;
+  }
+  7% {
+    opacity: 0;
+  }
+  14% {
+    opacity: 0.55;
+  }
+  17% {
+    opacity: 0;
+  }
+  28% {
+    opacity: 0.9;
+  }
+  31% {
+    opacity: 0.1;
+  }
+  43% {
+    opacity: 0.6;
+  }
+  46% {
+    opacity: 0;
+  }
+  60% {
+    opacity: 0.78;
+  }
+  63% {
+    opacity: 0;
+  }
+  82% {
+    opacity: 0.5;
+  }
+  85% {
+    opacity: 0;
+  }
+}
+
+@keyframes xiao-scan {
+  0% {
+    opacity: 0.3;
+    background-position-y: 0;
+  }
+  50% {
+    opacity: 0.6;
+    background-position-y: 6px;
+  }
+  100% {
+    opacity: 0.34;
+    background-position-y: 0;
+  }
+}
+
+@keyframes xiao-noise {
+  0% {
+    opacity: 0.12;
+    transform: translate(0, 0);
+  }
+  33% {
+    opacity: 0.34;
+    transform: translate(-2%, 1%);
+  }
+  66% {
+    opacity: 0.2;
+    transform: translate(2%, -1%);
+  }
+  100% {
+    opacity: 0.3;
+    transform: translate(0, 0);
+  }
+}
+
+@keyframes xiao-tear {
+  0% {
+    transform: translateX(-3%);
+  }
+  50% {
+    transform: translateX(4%);
+  }
+  100% {
+    transform: translateX(-2%);
+  }
+}
+
+@keyframes xiao-message {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+  12% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 减少动态：保留剧情与求救文字，去掉抖动和闪烁。 */
+html[data-motion="reduced"] .site,
+html[data-motion="reduced"] .xiao-flash,
+html[data-motion="reduced"] .xiao-scanlines,
+html[data-motion="reduced"] .xiao-noise,
+html[data-motion="reduced"] .xiao-tears i,
+html[data-motion="reduced"] .xiao-message {
+  animation: none !important;
+}
+html[data-motion="reduced"] .xiao-flash {
+  opacity: 0;
+}
+html[data-motion="reduced"] .xiao-noise {
+  opacity: 0.14;
+}
+html[data-motion="reduced"] .xiao-message {
+  opacity: 1;
+}
+html[data-motion="reduced"] .site {
+  transform: none;
+}

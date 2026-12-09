@@ -251,6 +251,8 @@
       }
       if (key === "intake") store.collect(files.anomaly);
       status("已记入查阅：" + f.title);
+      /* 公开内容全部读完后，触发一次小鹿的干扰事件。 */
+      w.XIAOLU_INTERFERENCE?.maybeStart();
       if (focus) {
         if (turning) motion.flip(pane.querySelector(".image-viewport"));
         else motion.enter(pane);
@@ -821,6 +823,8 @@
       store.mark("trace");
     }
     route(w.location.hash.slice(1) || "journal");
+    /* 上一次已全部读完但事件尚未播放时，进入页面即补播。 */
+    w.XIAOLU_INTERFERENCE?.maybeStart();
   }
   return {
     fingerprint,
