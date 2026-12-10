@@ -2312,11 +2312,38 @@ test("小鹿第二阶段：读完最后一篇时立即启动，并在播放前�
 });
 
 test("小鹿第二阶段：按任意顺序读完都能触发", (t) => {
-  const a = boot(t, "danny");
-  const order = [...JOURNAL_READ_ORDER].reverse();
-  readPublic(a, order);
-  assert.equal(a.local.getItem(XIAOLU_INTERFERENCE_KEY), "1");
-  assert.ok(takeover(a));
+  const orders = [
+    [...JOURNAL_READ_ORDER].reverse(),
+    [JOURNAL_READ_ORDER[JOURNAL_READ_ORDER.length - 1], ...JOURNAL_READ_ORDER.slice(0, -1)],
+    [JOURNAL_READ_ORDER[4], ...JOURNAL_READ_ORDER.filter((_, i) => i !== 4)],
+    [...JOURNAL_READ_ORDER].sort(() => Math.random() - 0.5),
+  ];
+  orders.forEach((order) => {
+    const a = boot(t, "danny");
+    readPublic(a, order);
+    assert.equal(
+      a.local.getItem(XIAOLU_INTERFERENCE_KEY),
+      "1",
+      "顺序 " + order.map(([, id]) => id).join(",") + " 应触发",
+    );
+    assert.ok(takeover(a));
+  });
+});
+
+test("小鹿第二阶段：分几次登录读完随记也能触发", (t) => {
+  const local = memory(),
+    session = memory();
+  const a = boot(t, "danny", local, session);
+  readPublic(a, JOURNAL_READ_ORDER.slice(0, 5));
+  assert.equal(takeover(a), null);
+  const first = boot(t, "danny", local, session);
+  assert.equal(takeover(first), null, "读一半刷新不触发");
+  readPublic(first, JOURNAL_READ_ORDER.slice(5, 8));
+  assert.equal(takeover(first), null);
+  const second = boot(t, "danny", local, session);
+  readPublic(second, JOURNAL_READ_ORDER.slice(8));
+  assert.equal(local.getItem(XIAOLU_INTERFERENCE_KEY), "1");
+  assert.ok(takeover(second));
 });
 
 test("小鹿第二阶段：动画期间临时文字会在崩溃时还原，不改原文", (t) => {
