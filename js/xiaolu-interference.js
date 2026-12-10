@@ -542,6 +542,23 @@
     for (let i = 0; i < count; i++) later(pop, i * gap);
   }
 
+  /* 排查用：返回判定所需的全部 id、还差哪几篇、是否已播放过。 */
+  function status() {
+    const files = (w && w.ZHAOHUI && w.ZHAOHUI.files) || {};
+    let clues = [];
+    try {
+      clues = (w && w.ZHAOHUI_JOURNEY && w.ZHAOHUI_JOURNEY.read().clues) || [];
+    } catch {}
+    const required = requiredIds(files);
+    const have = new Set(clues.map((c) => c.id));
+    return Object.freeze({
+      played: readFlag(),
+      running,
+      crashed,
+      required,
+      missing: required.filter((id) => !have.has(id)),
+    });
+  }
   function maybeStart() {
     if (running || crashed) return false;
     const store = w?.ZHAOHUI_JOURNEY;
@@ -604,6 +621,7 @@
     MESSAGES,
     requiredIds,
     allRead,
+    status,
     played: readFlag,
     maybeStart,
     stop,

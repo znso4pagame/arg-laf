@@ -2316,7 +2316,7 @@ test("小鹿第二阶段：按任意顺序读完都能触发", (t) => {
     [...JOURNAL_READ_ORDER].reverse(),
     [JOURNAL_READ_ORDER[JOURNAL_READ_ORDER.length - 1], ...JOURNAL_READ_ORDER.slice(0, -1)],
     [JOURNAL_READ_ORDER[4], ...JOURNAL_READ_ORDER.filter((_, i) => i !== 4)],
-    [...JOURNAL_READ_ORDER].sort(() => Math.random() - 0.5),
+    [JOURNAL_READ_ORDER[2], ...JOURNAL_READ_ORDER.filter((_, i) => i !== 2)],
   ];
   orders.forEach((order) => {
     const a = boot(t, "danny");
@@ -2328,6 +2328,62 @@ test("小鹿第二阶段：按任意顺序读完都能触发", (t) => {
     );
     assert.ok(takeover(a));
   });
+});
+
+/* 9 篇随记的全部 362880 种顺序：只有最后一篇落下时才触发，且不会提前。 */
+test("小鹿第二阶段：穷举全部阅读顺序，只在第 9 篇后触发", () => {
+  const need = JOURNAL_READ_ORDER.map(([, id]) => id);
+  const inter = require("../xiaolu-interference.js");
+  let count = 0,
+    early = 0,
+    missed = 0;
+  const walk = (prefix, rest) => {
+    if (!rest.length) {
+      const clues = [];
+      let firedAt = -1;
+      prefix.forEach((id, i) => {
+        clues.push({ id });
+        if (firedAt < 0 && inter.allRead(data.files, { clues })) firedAt = i;
+      });
+      count += 1;
+      if (firedAt < 0) missed += 1;
+      else if (firedAt !== prefix.length - 1) early += 1;
+      return;
+    }
+    rest.forEach((id, i) =>
+      walk([...prefix, id], [...rest.slice(0, i), ...rest.slice(i + 1)]),
+    );
+  };
+  walk([], need);
+  assert.equal(count, 362880);
+  assert.equal(early, 0, "没有任何顺序会提前触发");
+  assert.equal(missed, 0, "任何顺序都不会漏触发");
+});
+
+
+test("小鹿第二阶段：任缺一篇随记都不触发", (t) => {
+  JOURNAL_READ_ORDER.forEach(([, skip]) => {
+    const a = boot(t, "danny");
+    readPublic(a, JOURNAL_READ_ORDER, { skip });
+    assert.equal(
+      a.local.getItem(XIAOLU_INTERFERENCE_KEY),
+      null,
+      "缺 " + skip + " 时不应触发",
+    );
+    assert.equal(takeover(a), null);
+    assert.equal(a.w.XIAOLU_INTERFERENCE.isRunning(), false);
+  });
+});
+
+test("小鹿第二阶段：随记读完后，相册与留言簿未读也能触发", (t) => {
+  const a = boot(t, "danny");
+  readPublic(a, JOURNAL_READ_ORDER);
+  assert.equal(a.local.getItem(XIAOLU_INTERFERENCE_KEY), "1");
+  assert.ok(takeover(a));
+  const state = a.w.XIAOLU_INTERFERENCE.status();
+  assert.equal(state.played, true);
+  assert.deepEqual(Array.from(state.missing), []);
+  assert.equal(state.required.length, 9);
 });
 
 test("小鹿第二阶段：分几次登录读完随记也能触发", (t) => {
