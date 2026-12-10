@@ -1,4 +1,5 @@
-/* 小鹿第二阶段干扰：Danny 站公开内容全部读完后播放一次。
+/* 小鹿第二阶段干扰：Danny 站「随记」全部读完后播放一次。
+   其他栏目（相册、留言簿）读完不参与判定。
    只持久保存“已播放”标记；动画状态全部留在当前页面，刷新即清空。 */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(null);
@@ -6,8 +7,9 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function (w) {
   "use strict";
   const KEY = "danny-xiaolu-interference-played-v1";
-  const PUBLIC_TABS = ["journal", "photos", "guestbook"];
-  /* 相册背面的翻转页不单独占列表；与现有列表一致，不计入必读。 */
+  /* 只有随记参与判定；相册与留言簿读完不会触发。 */
+  const TRIGGER_TABS = ["journal"];
+  /* 相册背面的翻转页不单独占列表；保险起见排除，保持与现有列表一致。 */
   const SKIP_IDS = ["door-back"];
   const MESSAGES = ["救我", "我在这", "帮帮我", "快点", "好痛"];
   const CHAOS = "▓▒░█▌▐■□╳〓¤※〄?!#%&@$*";
@@ -18,7 +20,7 @@
       .filter(
         ([key, f]) =>
           f &&
-          PUBLIC_TABS.includes(f.tab) &&
+          TRIGGER_TABS.includes(f.tab) &&
           f.access === "guest" &&
           !SKIP_IDS.includes(key),
       )

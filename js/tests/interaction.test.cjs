@@ -2233,9 +2233,9 @@ test("主导航只包含现有入口", (t) => {
   );
 });
 
-/* ---- 小鹿第二阶段：Danny 站公开内容读完后的一次性干扰 ---- */
+/* ---- 小鹿第二阶段：Danny 站「随记」读完后的一次性干扰 ---- */
 const XIAOLU_INTERFERENCE_KEY = "danny-xiaolu-interference-played-v1";
-const PUBLIC_READ_ORDER = [
+const JOURNAL_READ_ORDER = [
   ["journal", "receipt"],
   ["journal", "rain"],
   ["journal", "unresolved-7"],
@@ -2245,6 +2245,9 @@ const PUBLIC_READ_ORDER = [
   ["journal", "plants"],
   ["journal", "home-letter"],
   ["journal", "lost-book"],
+];
+/* 相册与留言簿：读完后不参与触发。 */
+const OTHER_TABS_ORDER = [
   ["photos", "badge"],
   ["photos", "door-front"],
   ["photos", "repair"],
@@ -2256,7 +2259,7 @@ const PUBLIC_READ_ORDER = [
   ["guestbook", "mara-cup"],
   ["guestbook", "site-copy"],
 ];
-function readPublic(a, order = PUBLIC_READ_ORDER, { skip } = {}) {
+function readPublic(a, order = JOURNAL_READ_ORDER, { skip } = {}) {
   for (const [tab, id] of order) {
     if (id === skip) continue;
     a.click("[data-tab=" + tab + "]");
@@ -2267,9 +2270,26 @@ const crashed = (a) =>
   !!a.$("#xiaolu-takeover .xiao-crash:not([hidden])");
 const takeover = (a) => a.$("#xiaolu-takeover");
 
-test("小鹿第二阶段：只读一部分公开内容不会触发干扰", (t) => {
+test("小鹿第二阶段：只读一部分随记不会触发干扰", (t) => {
   const a = boot(t, "danny");
-  readPublic(a, PUBLIC_READ_ORDER, { skip: "site-copy" });
+  readPublic(a, JOURNAL_READ_ORDER, { skip: "lost-book" });
+  assert.equal(takeover(a), null);
+  assert.equal(a.local.getItem(XIAOLU_INTERFERENCE_KEY), null);
+  assert.equal(a.w.XIAOLU_INTERFERENCE.isRunning(), false);
+});
+
+test("小鹿第二阶段：只读完相册与留言簿不会触发干扰", (t) => {
+  const a = boot(t, "danny");
+  readPublic(a, OTHER_TABS_ORDER);
+  assert.equal(takeover(a), null);
+  assert.equal(a.local.getItem(XIAOLU_INTERFERENCE_KEY), null);
+  assert.equal(a.w.XIAOLU_INTERFERENCE.isRunning(), false);
+});
+
+test("小鹿第二阶段：相册与留言簿全读完、随记差一篇仍不触发", (t) => {
+  const a = boot(t, "danny");
+  readPublic(a, OTHER_TABS_ORDER);
+  readPublic(a, JOURNAL_READ_ORDER, { skip: "bus" });
   assert.equal(takeover(a), null);
   assert.equal(a.local.getItem(XIAOLU_INTERFERENCE_KEY), null);
   assert.equal(a.w.XIAOLU_INTERFERENCE.isRunning(), false);
@@ -2278,8 +2298,12 @@ test("小鹿第二阶段：只读一部分公开内容不会触发干扰", (t) =
 test("小鹿第二阶段：读完最后一篇时立即启动，并在播放前记录标记", (t) => {
   const a = boot(t, "danny");
   const required = a.w.XIAOLU_INTERFERENCE.requiredIds(data.files);
-  assert.equal(required.length, PUBLIC_READ_ORDER.length);
-  readPublic(a, PUBLIC_READ_ORDER);
+  assert.equal(required.length, JOURNAL_READ_ORDER.length);
+  assert.deepEqual(
+    Array.from(required),
+    JOURNAL_READ_ORDER.map(([, id]) => id),
+  );
+  readPublic(a, JOURNAL_READ_ORDER);
   assert.equal(a.local.getItem(XIAOLU_INTERFERENCE_KEY), "1");
   assert.ok(takeover(a), "干扰层已挂载");
   assert.ok(a.d.documentElement.classList.contains("is-xiaolu-takeover"));
@@ -2289,10 +2313,7 @@ test("小鹿第二阶段：读完最后一篇时立即启动，并在播放前�
 
 test("小鹿第二阶段：按任意顺序读完都能触发", (t) => {
   const a = boot(t, "danny");
-  const order = [
-    ...PUBLIC_READ_ORDER.slice(10),
-    ...PUBLIC_READ_ORDER.slice(0, 10),
-  ];
+  const order = [...JOURNAL_READ_ORDER].reverse();
   readPublic(a, order);
   assert.equal(a.local.getItem(XIAOLU_INTERFERENCE_KEY), "1");
   assert.ok(takeover(a));
@@ -2301,7 +2322,7 @@ test("小鹿第二阶段：按任意顺序读完都能触发", (t) => {
 test("小鹿第二阶段：动画期间临时文字会在崩溃时还原，不改原文", (t) => {
   const a = boot(t, "danny", memory(), memory(), "#journal");
   const original = a.$(".masthead h1").textContent;
-  readPublic(a, PUBLIC_READ_ORDER);
+  readPublic(a, JOURNAL_READ_ORDER);
   a.tick();
   assert.ok(crashed(a), "显示模拟崩溃画面");
   assert.match(a.$("#xiaolu-takeover .xiao-crash").textContent, /PAGE NOT RESPONDING/);
@@ -2316,7 +2337,7 @@ test("小鹿第二阶段：播放完毕后重新进入网站不再触发", (t) =
   const local = memory(),
     session = memory();
   const a = boot(t, "danny", local, session);
-  readPublic(a, PUBLIC_READ_ORDER);
+  readPublic(a, JOURNAL_READ_ORDER);
   a.tick();
   assert.ok(crashed(a));
   const b = boot(t, "danny", local, session);
@@ -2331,7 +2352,7 @@ test("小鹿第二阶段：动画中途刷新也视为已播放", (t) => {
   const local = memory(),
     session = memory();
   const a = boot(t, "danny", local, session);
-  readPublic(a, PUBLIC_READ_ORDER);
+  readPublic(a, JOURNAL_READ_ORDER);
   assert.equal(local.getItem(XIAOLU_INTERFERENCE_KEY), "1");
   /* 未推进任何计时器，相当于动画刚开始就刷新。 */
   const b = boot(t, "danny", local, session);
@@ -2343,7 +2364,7 @@ test("小鹿第二阶段：动画中途刷新也视为已播放", (t) => {
 
 test("小鹿第二阶段：重新打开已读文章不会再次触发", (t) => {
   const a = boot(t, "danny");
-  readPublic(a, PUBLIC_READ_ORDER);
+  readPublic(a, JOURNAL_READ_ORDER);
   a.tick();
   a.click("[data-tab=journal]");
   a.click('[data-read="rain"]');
@@ -2359,7 +2380,7 @@ test("小鹿第二阶段：音频不可用时动画照常进行且不报错", (t
       throw new Error("audio blocked");
     }
   };
-  readPublic(a, PUBLIC_READ_ORDER);
+  readPublic(a, JOURNAL_READ_ORDER);
   assert.ok(takeover(a));
   a.tick();
   assert.ok(crashed(a));
@@ -2368,7 +2389,7 @@ test("小鹿第二阶段：音频不可用时动画照常进行且不报错", (t
 test("小鹿第二阶段：已全部读完但未播放时，进入页面补播一次", (t) => {
   const local = memory(),
     store = makeStore(local);
-  for (const [, id] of PUBLIC_READ_ORDER) {
+  for (const [, id] of JOURNAL_READ_ORDER) {
     const entry = Object.values(data.files).find((f) => f.id === id);
     store.collect(entry);
   }
