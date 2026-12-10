@@ -1,5 +1,6 @@
 /* 小鹿第二阶段干扰：Danny 站「随记」全部读完后播放一次。
    其他栏目（相册、留言簿）读完不参与判定。
+   开场约 3.5 秒先把页面上原有的文字换成放大的求救词，再逐级失真到崩溃。
    只持久保存“已播放”标记；动画状态全部留在当前页面，刷新即清空。 */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(null);
@@ -322,6 +323,8 @@
     return nodes;
   }
   function snapshotText() {
+    /* 只记录第一次的原始文本；开场求救词阶段之后不再重拍，避免把乱码当原文。 */
+    if (originals) return;
     originals = new Map();
     tokens = new WeakMap();
     styles = new Map();
@@ -347,7 +350,8 @@
     'Georgia, "Times New Roman", serif',
     'Arial, "SimSun", sans-serif',
   ];
-  function restyle(node) {
+  const PLEA_SIZES = ["1.7em", "2.1em", "2.6em", "3em"];
+  function restyle(node, emphasis) {
     const el = node && node.parentElement;
     if (!el || !styles || styleTokens.has(el)) return;
     if (el.closest("#xiaolu-takeover")) return;
@@ -357,8 +361,10 @@
       fontFamily: el.style.fontFamily,
     });
     styleTokens.set(el, token);
-    el.style.fontSize = (0.7 + Math.random() * 1.2).toFixed(2) + "em";
-    if (Math.random() < 0.6) el.style.fontFamily = pick(FONTS);
+    el.style.fontSize = emphasis
+      ? pick(PLEA_SIZES)
+      : (0.7 + Math.random() * 1.2).toFixed(2) + "em";
+    if (emphasis || Math.random() < 0.5) el.style.fontFamily = pick(FONTS);
     later(() => {
       if (!styleTokens || styleTokens.get(el) !== token) return;
       const original = styles.get(el);
@@ -366,7 +372,7 @@
       el.style.fontFamily = original.fontFamily;
       styles.delete(el);
       styleTokens.delete(el);
-    }, 220 + Math.random() * 500);
+    }, emphasis ? 620 + Math.random() * 520 : 220 + Math.random() * 500);
   }
   function restoreStyles() {
     if (styles)
@@ -411,6 +417,22 @@
       if (Math.random() < 0.55) restyle(node);
     }
     later(() => corruptTick(interval, messageChance), interval);
+  }
+
+  /* 开场几秒：把页面上原有的文字逐处换成求救词，并把字号放大突出。 */
+  function pleaTick(interval, remaining) {
+    if (!running || crashed || !originals || remaining <= 0) return;
+    const nodes = [...originals.keys()].filter((node) => node.isConnected);
+    const count = Math.min(nodes.length, 2 + Math.floor(Math.random() * 3));
+    for (let i = 0; i < count && nodes.length; i++) {
+      const node = nodes.splice(Math.floor(Math.random() * nodes.length), 1)[0];
+      const original = originals.get(node);
+      if (original === undefined) continue;
+      if (MESSAGES.includes(original.trim())) continue;
+      mutate(node, pick(MESSAGES), 360 + Math.random() * 460);
+      restyle(node, true);
+    }
+    later(() => pleaTick(interval, remaining - interval), interval);
   }
 
   /* 撕裂：持续随机改写位移与噪声种子，越到后面幅度越大。 */
@@ -477,11 +499,18 @@
 
     ensureFilter();
 
-    /* 阶段 A：闪白、轻微抖动、信号撕裂。 */
+    /* 开场 3.6 秒：只有求救词，逐处替换原有文字并放大，密度逐渐变高。 */
+    snapshotText();
+    later(() => pleaTick(300, 1800), 180);
+    later(() => pleaTick(180, 1800), 1800);
+
+    /* 阶段 B：求救词收尾后开始明显失真，文字夹杂乱码。 */
     later(() => {
       rootClass("stage-b");
       doc.documentElement.classList.add("is-xiaolu-split");
       rampAudio(0.1);
+      snapshotText();
+      corruptTick(260, 0.4);
       let seed = 3;
       const steps = [
         [24, 9],
@@ -492,29 +521,26 @@
       steps.forEach(([scale, next], i) =>
         later(() => shiftStep(scale, (seed = next)), 220 * i),
       );
-      later(() => {
-        shiftStep(0, 5);
-      }, 980);
-    }, 2400);
+      later(() => shiftStep(18, 11), 900);
+    }, 3800);
 
-    /* 阶段 B：明显失真，已有文字开始错乱。 */
-    later(() => {
-      rootClass("stage-c");
-      snapshotText();
-      corruptTick(240, 0.34);
-      rampAudio(0.16);
-      doc.documentElement.classList.add("is-xiaolu-split");
-      shiftStorm(260, 80);
-      [0, 1, 2, 3].forEach((i) => later(pop, 200 * i));
-    }, 4200);
-
-    /* 阶段 C：求救词更频繁地替换已有文字，电流声加强。 */
+    /* 阶段 C：错乱与撕裂加强，电流声变大。 */
     later(() => {
       if (!running || crashed) return;
-      corruptTick(150, 0.46);
+      rootClass("stage-c");
+      corruptTick(170, 0.46);
+      rampAudio(0.18);
+      shiftStorm(260, 80);
+      [0, 1, 2, 3].forEach((i) => later(pop, 200 * i));
+    }, 5800);
+
+    /* 阶段 D 之前：求救词再次密集出现。 */
+    later(() => {
+      if (!running || crashed) return;
+      corruptTick(150, 0.5);
       rampAudio(0.22);
       [0, 1, 2, 3, 4, 5].forEach((i) => later(() => pop(), i * 150));
-    }, 6300);
+    }, 7000);
 
     /* 最后的高压阶段：最大撕裂、闪白与爆裂声。 */
     later(() => {

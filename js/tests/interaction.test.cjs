@@ -40,11 +40,14 @@ function boot(
     w.history.replaceState(navigationState, "", w.location.href);
   Object.defineProperty(w, "localStorage", { value: local });
   Object.defineProperty(w, "sessionStorage", { value: session });
+  let clock = 0;
   w.setTimeout = (fn, delay) => {
     timerId += 1;
+    const wait = Number(delay) || 0;
     timers.set(timerId, {
       fn,
-      delay: Number(delay) || 0,
+      delay: wait,
+      at: clock + wait,
       cancelled: false,
     });
     return timerId;
@@ -166,6 +169,22 @@ function boot(
       due.forEach((timer) => {
         if (!timer.cancelled) timer.fn();
       });
+    },
+    /* 按虚拟时钟推进：只运行在 ms 之内到期的计时器。 */
+    advance: (ms) => {
+      const target = clock + ms;
+      for (;;) {
+        let pick = null;
+        timers.forEach((timer, id) => {
+          if (timer.cancelled || timer.at > target) return;
+          if (!pick || timer.at < pick.timer.at) pick = { id, timer };
+        });
+        if (!pick) break;
+        timers.delete(pick.id);
+        clock = pick.timer.at;
+        pick.timer.fn();
+      }
+      clock = target;
     },
     flushWhisper,
     search: (q, { settle = true } = {}) => {
@@ -2402,16 +2421,62 @@ test("小鹿第二阶段：分几次登录读完随记也能触发", (t) => {
   assert.ok(takeover(second));
 });
 
+test("小鹿第二阶段：开场几秒把原有文字换成放大的求救词", (t) => {
+  const a = boot(t, "danny", memory(), memory(), "#journal");
+  readPublic(a, JOURNAL_READ_ORDER);
+  const elements = a.d.querySelectorAll(".site *").length;
+  const msg = a.w.XIAOLU_INTERFERENCE.MESSAGES;
+  const textNodes = () => {
+    const walker = a.d.createTreeWalker(a.$(".site"), 4),
+      out = [];
+    while (walker.nextNode()) out.push(walker.currentNode);
+    return out;
+  };
+  a.advance(900);
+  const hits = textNodes()
+    .filter((n) => msg.includes(n.nodeValue.trim()))
+    .map((n) => n.parentElement);
+  assert.ok(hits.length > 0, "已有文字被改为求救词");
+  assert.ok(
+    hits.some((el) => parseFloat(el.style.fontSize) > 1.2),
+    "求救词所在文字被放大",
+  );
+  assert.equal(
+    a.d.querySelectorAll(".site *").length,
+    elements,
+    "没有新增页面元素",
+  );
+  const overlay = a.$("#xiaolu-takeover").textContent;
+  msg.forEach((m) => assert.ok(!overlay.includes(m), "覆盖层里没有漂浮的求救词"));
+});
+
 test("小鹿第二阶段：动画期间临时文字会在崩溃时还原，不改原文", (t) => {
   const a = boot(t, "danny", memory(), memory(), "#journal");
   const original = a.$(".masthead h1").textContent;
+  const snapshot = () => {
+    const walker = a.d.createTreeWalker(a.$(".site"), 4),
+      out = [];
+    while (walker.nextNode()) out.push(walker.currentNode.nodeValue);
+    return out;
+  };
   readPublic(a, JOURNAL_READ_ORDER);
+  const textBefore = snapshot();
+  a.advance(2000);
+  assert.notDeepEqual(snapshot(), textBefore, "开场已经出现求救词");
   a.tick();
   assert.ok(crashed(a), "显示模拟崩溃画面");
   assert.match(a.$("#xiaolu-takeover .xiao-crash").textContent, /PAGE NOT RESPONDING/);
   assert.equal(a.$(".masthead h1").textContent, original);
   assert.equal(a.$(".masthead h1").style.fontSize, "");
   assert.equal(a.$(".masthead h1").style.fontFamily, "");
+  assert.deepEqual(snapshot(), textBefore, "全部文字回到原文");
+  assert.equal(
+    [...a.d.querySelectorAll(".site *")].filter(
+      (el) => el.style.fontSize || el.style.fontFamily,
+    ).length,
+    0,
+    "没有残留字号或字体",
+  );
   assert.equal(a.d.documentElement.classList.contains("is-xiaolu-crashed"), true);
   assert.equal(a.d.documentElement.classList.contains("is-xiaolu-split"), false);
 });
