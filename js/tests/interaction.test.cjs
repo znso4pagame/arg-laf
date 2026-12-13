@@ -282,12 +282,9 @@ test("完整调查在 Danny 同一网页中从游客升级员工，读档对照�
   back.window.close();
   site.click("[data-tab=guestbook]");
   site.click("[data-read=roster]");
-  const shift = data.files.roster.fields
-    .find(([key]) => key.startsWith("正式生效"))[1]
-    .split(" · ")[0]
-    .toLowerCase();
+  /* 值勤表不再列出班次代码；员工账号沿用既有凭证，密码规则稍后再改。 */
   site.click("[data-tab=account]");
-  site.set("[name=account]", "danny." + shift);
+  site.set("[name=account]", "danny.late");
   site.set("[name=password]", words + date);
   site.submit("#login-form");
   assert.equal(site.w.location.pathname, "/html/danny.html");
@@ -2265,11 +2262,11 @@ test("留言簿的值勤表只保留 Danny 本人的四条记录", (t) => {
   );
   assert.deepEqual(keys, [
     "员工 / 通讯录称呼",
-    "试值勤 / 10 月 29 日",
-    "正式生效 / 11 月 3 日",
+    "试值勤",
+    "正式生效",
     "员工编号",
   ]);
-  assert.deepEqual(values, ["Danny", "NIGHT · 旧制", "LATE · 收馆班", "#4827"]);
+  assert.deepEqual(values, ["Danny", "10 月 29 日", "11 月 3 日", "#4827"]);
   assert.ok(!/Noel|Mara/.test(pane.textContent), "不再列出其他员工");
 });
 
