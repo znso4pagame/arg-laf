@@ -2252,6 +2252,27 @@ test("主导航只包含现有入口", (t) => {
   );
 });
 
+test("留言簿的值勤表只保留 Danny 本人的四条记录", (t) => {
+  const a = boot(t, "danny", memory(), memory(), "#guestbook");
+  a.click("[data-tab=guestbook]");
+  a.click("[data-read=roster]");
+  const pane = a.$("#reading-pane");
+  const keys = [...pane.querySelectorAll(".record-fields dt")].map(
+    (node) => node.textContent,
+  );
+  const values = [...pane.querySelectorAll(".record-fields dd")].map(
+    (node) => node.textContent,
+  );
+  assert.deepEqual(keys, [
+    "员工 / 通讯录称呼",
+    "试值勤 / 10 月 29 日",
+    "正式生效 / 11 月 3 日",
+    "员工编号",
+  ]);
+  assert.deepEqual(values, ["Danny", "NIGHT · 旧制", "LATE · 收馆班", "#4827"]);
+  assert.ok(!/Noel|Mara/.test(pane.textContent), "不再列出其他员工");
+});
+
 /* ---- 小鹿第二阶段：Danny 站「随记」读完后的一次性干扰 ---- */
 const XIAOLU_INTERFERENCE_KEY = "danny-xiaolu-interference-played-v1";
 const JOURNAL_READ_ORDER = [
