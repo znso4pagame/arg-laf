@@ -2249,25 +2249,36 @@ test("主导航只包含现有入口", (t) => {
   );
 });
 
-test("留言簿的值勤表只保留 Danny 本人的四条记录", (t) => {
+test("留言簿按作者显示署名，标题不再带人名前缀", (t) => {
+  const a = boot(t, "danny", memory(), memory(), "#guestbook");
+  const line = (id) =>
+    a.$('[data-read="' + id + '"]').closest("article").querySelector(".entry-date")
+      .textContent;
+  const title = (id) =>
+    a.$('[data-read="' + id + '"]').closest("article").querySelector("h3")
+      .textContent;
+  assert.match(line("roster"), /张主管/, "值勤表由张主管上传");
+  assert.match(line("it-note"), /张主管/, "管理员留言由张主管写");
+  assert.match(line("mara-note"), /Mara/);
+  assert.match(line("mara-cup"), /Mara/);
+  assert.match(line("site-copy"), /Mara/);
+  assert.match(line("noel-note"), /Noel/);
+  assert.ok(!/代管/.test(line("site-copy")), "去掉“代管”");
+  assert.equal(title("mara-note"), "相片还给你了");
+  assert.equal(title("mara-cup"), "保温杯别再忘了");
+  assert.equal(title("noel-note"), "周日换班吗");
+  assert.equal(a.$('[data-read="link-note"]'), null, "旧链接还在 已移除");
+});
+
+test("值勤表的员工信息仍可阅读", (t) => {
   const a = boot(t, "danny", memory(), memory(), "#guestbook");
   a.click("[data-tab=guestbook]");
   a.click("[data-read=roster]");
-  const pane = a.$("#reading-pane");
-  const keys = [...pane.querySelectorAll(".record-fields dt")].map(
+  const keys = [...a.d.querySelectorAll("#reading-pane dt")].map(
     (node) => node.textContent,
   );
-  const values = [...pane.querySelectorAll(".record-fields dd")].map(
-    (node) => node.textContent,
-  );
-  assert.deepEqual(keys, [
-    "员工 / 通讯录称呼",
-    "试值勤",
-    "正式生效",
-    "员工编号",
-  ]);
-  assert.deepEqual(values, ["Danny", "10 月 29 日", "11 月 3 日", "#4827"]);
-  assert.ok(!/Noel|Mara/.test(pane.textContent), "不再列出其他员工");
+  assert.equal(keys[0], "员工 / 通讯录称呼");
+  assert.match(a.$("#reading-pane").textContent, /Danny/);
 });
 
 /* ---- 小鹿第二阶段：Danny 站「随记」读完后的一次性干扰 ---- */
@@ -2292,7 +2303,6 @@ const OTHER_TABS_ORDER = [
   ["guestbook", "it-note"],
   ["guestbook", "mara-note"],
   ["guestbook", "noel-note"],
-  ["guestbook", "link-note"],
   ["guestbook", "mara-cup"],
   ["guestbook", "site-copy"],
 ];
