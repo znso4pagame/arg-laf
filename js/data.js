@@ -41,7 +41,7 @@
         title: "Danny 的旧工牌图",
         source: "Danny 的相册 / 旧物",
         summary: "旧工牌上仍印着 NIGHT。",
-        image: "../assets/danny-badge.svg",
+        image: "../assets/images/danny-gallery/name-tag.png",
         body: ["旧版工牌印刷于换班之前。塑料套已经开裂。"],
         url: "danny.html#photos",
         tab: "photos",
@@ -437,7 +437,7 @@
         access: "guest",
         date: "2019-11-02",
         keywords: ["大门", "照片", "旧馆"],
-        image: "../assets/door-front.svg",
+        image: "../assets/images/danny-gallery/front-gallery.png",
       },
       "door-back": {
         id: "door-back",

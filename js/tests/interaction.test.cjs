@@ -399,7 +399,7 @@ test("游客可乱序阅读多个主题，但搜索与直访都不泄漏员工�
   a.click("[data-tab=journal]");
   assert.ok(a.d.querySelectorAll("[data-read]").length >= 5);
   a.click("[data-read=tea]");
-  assert.match(a.$("#reading-pane").textContent, /维修单号/);
+  assert.match(a.$("#reading-pane").textContent, /咖啡/);
   assert.ok(!a.state().clues.some((x) => x.id === "night"));
   const b = boot(t, "danny", local, session, "#archive");
   assert.match(b.$("#site-main").textContent, /未调取/);
