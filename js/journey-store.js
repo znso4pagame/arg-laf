@@ -60,7 +60,9 @@
             .slice(0, 20)
             .map((x) => [text(x[0], 60), text(x[1], 400)])
         : [],
-      image: /^\.\.\/assets\/[a-z0-9-]+\.svg$/.test(value.image || "")
+      image: /^\.\.\/assets\/(?:[a-z0-9-]+\.svg|images\/danny-gallery\/[a-z0-9-]+\.(?:png|jpe?g|webp))$/.test(
+        value.image || "",
+      )
         ? value.image
         : "",
       url: /^[a-z0-9-]+\.html(?:#[a-z0-9-]+)?$/.test(value.url || "")

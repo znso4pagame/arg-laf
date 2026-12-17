@@ -679,6 +679,7 @@ body > .utility {
   margin: 0;
   width: 100%;
   height: auto;
+  object-fit: contain;
 }
 .tool-heading > span {
   font:

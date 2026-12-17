@@ -768,6 +768,42 @@ test("图片原位放大到上限并可缩回，不影响翻面", (t) => {
   assert.match(a.$("#reading-pane").textContent, /背面/);
   assert.equal(a.$(".zoom-level").textContent, "100%");
 });
+test("相册使用真实照片：正门与员工证指向新图，缩略图与放大共用同一张", (t) => {
+  assert.equal(
+    data.files["door-front"].image,
+    "../assets/images/danny-gallery/front-gallery.png",
+  );
+  assert.equal(
+    data.files.badge.image,
+    "../assets/images/danny-gallery/name-tag.png",
+  );
+  const a = boot(t, "danny", memory(), memory(), "#photos");
+  a.click("[data-read=badge]");
+  const imgs = a.d.querySelectorAll("#reading-pane .image-viewer img");
+  assert.equal(imgs.length, 1);
+  assert.equal(
+    imgs[0].getAttribute("src"),
+    "../assets/images/danny-gallery/name-tag.png",
+  );
+  assert.equal(
+    a.$(".image-link").getAttribute("href"),
+    "../assets/images/danny-gallery/name-tag.png",
+  );
+  a.click('[data-zoom="1"]');
+  assert.equal(a.$(".zoom-level").textContent, "150%");
+  assert.equal(
+    a.$(".image-link img").getAttribute("src"),
+    "../assets/images/danny-gallery/name-tag.png",
+  );
+  /* 4323 只存在于照片里，不写进标题、描述或关键词。 */
+  assert.ok(!/4323/.test(JSON.stringify(data.files.badge)));
+  /* 新路径能写入存档，重新进入后还能读回来。 */
+  const saved = a.state().clues.find((x) => x.id === "badge");
+  assert.equal(saved.image, "../assets/images/danny-gallery/name-tag.png");
+  const b = boot(t, "danny", a.local, a.session, "#photos");
+  const restored = b.state().clues.find((x) => x.id === "badge");
+  assert.equal(restored.image, "../assets/images/danny-gallery/name-tag.png");
+});
 test("主站查询历史支持前后查阅、刷新恢复和分支替换", (t) => {
   const local = memory(),
     a = boot(t, "index", local);

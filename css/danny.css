@@ -308,6 +308,7 @@ dd {
   display: block;
   max-width: 100%;
   height: auto;
+  object-fit: contain;
   margin: 15px auto;
   border: 1px solid #bfc5b7;
 }
